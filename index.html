@@ -6,22 +6,46 @@
     <title>alandeboer.computer</title>
     <meta name="description" content="A tiny 3D universe where Alan is always at his desk — thirteen worlds to wander, from a neon room to a tropical beach to a beagle pack on the hunt. One house beagle named Clark.">
     <meta name="theme-color" content="#0a0e1e">
+    <link rel="canonical" href="https://alandeboer.computer/">
     <meta property="og:title" content="alandeboer.computer">
     <meta property="og:description" content="A tiny 3D universe where Alan is always at his desk — thirteen worlds to wander, one house beagle named Clark.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://alandeboer.computer/">
-    <meta property="og:image" content="https://alandeboer.computer/og.png">
+    <meta property="og:image" content="https://alandeboer.computer/og.jpg">
+    <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Four scenes from alandeboer.computer: a desk at night, a river dam, a stone room, and a video store.">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:image" content="https://alandeboer.computer/og.png">
+    <meta name="twitter:title" content="alandeboer.computer">
+    <meta name="twitter:description" content="A tiny 3D universe where Alan is always at his desk — thirteen worlds to wander, one house beagle named Clark.">
+    <meta name="twitter:image" content="https://alandeboer.computer/og.jpg">
+    <meta name="twitter:image:alt" content="Four scenes from alandeboer.computer: a desk at night, a river dam, a stone room, and a video store.">
+    <link rel="icon" href="/favicon.ico" sizes="48x48">
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400&display=swap" rel="stylesheet">
     <style>
+        @font-face {
+            font-family: 'Quicksand';
+            font-style: normal;
+            font-weight: 300 400;
+            font-display: swap;
+            src: url('/fonts/quicksand-latin.woff2') format('woff2');
+            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        }
         * { margin: 0; padding: 0; box-sizing: border-box; }
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            clip-path: inset(50%);
+            white-space: nowrap;
+            border: 0;
+        }
         body { background: #000; overflow: hidden; }
         canvas {
             display: block;
@@ -86,7 +110,7 @@
             box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
         }
         .panel-title {
-            color: rgba(150, 175, 255, 0.42);
+            color: rgba(150, 175, 255, 0.7);
             font-weight: 300;
             font-size: 9px;
             letter-spacing: 3.5px;
@@ -100,7 +124,7 @@
             gap: 12px;
         }
         .ctrl-row label {
-            color: rgba(155, 180, 255, 0.72);
+            color: rgba(155, 180, 255, 0.88);
             font-family: 'Quicksand', sans-serif;
             font-weight: 300;
             font-size: 10px;
@@ -122,7 +146,7 @@
             flex-shrink: 0;
         }
         .ctrl-row input[type="range"]:focus-visible {
-            outline: 1px solid rgba(160, 185, 255, 0.7);
+            outline: 2px solid rgba(200, 216, 255, 0.95);
             outline-offset: 5px;
         }
         #brightness-slider {
@@ -171,7 +195,7 @@
             border-radius: 8px;
             border: 1px solid transparent;
             background: transparent;
-            color: rgba(150, 170, 230, 0.5);
+            color: rgba(150, 170, 230, 0.8);
             font-family: 'Quicksand', sans-serif;
             font-weight: 300;
             font-size: 10px;
@@ -195,7 +219,7 @@
             background: rgba(95, 120, 210, 0.10);
         }
         .world:focus-visible {
-            outline: 1px solid rgba(160, 185, 255, 0.7);
+            outline: 2px solid rgba(200, 216, 255, 0.95);
             outline-offset: 2px;
         }
         .world.active {
@@ -242,7 +266,7 @@
             border-radius: 10px;
             backdrop-filter: blur(14px) saturate(1.25);
             -webkit-backdrop-filter: blur(14px) saturate(1.25);
-            color: rgba(150, 170, 230, 0.5);
+            color: rgba(150, 170, 230, 0.8);
             font-family: 'Quicksand', sans-serif;
             font-weight: 300;
             font-size: 10px;
@@ -262,7 +286,7 @@
         }
         #sound-btn:hover { color: rgba(205, 220, 255, 0.92); }
         #sound-btn:focus-visible {
-            outline: 1px solid rgba(160, 185, 255, 0.7);
+            outline: 2px solid rgba(200, 216, 255, 0.95);
             outline-offset: 2px;
         }
         #sound-btn.on {
@@ -320,10 +344,15 @@
             cursor: pointer;
         }
         #mobile-bar button:active { background: rgba(125, 150, 255, 0.28); }
+        #mobile-bar button:focus-visible,
+        #mobile-input:focus-visible {
+            outline: 2px solid rgba(200, 216, 255, 0.95);
+            outline-offset: 2px;
+        }
 
         /* narrow desktops: the picker grid would overlap the centered
            site name, so the name joins the hint at the bottom */
-        @media (max-width: 1500px) and (min-width: 861px) {
+        @media (max-width: 1500px) and (min-width: 961px) {
             #site-name {
                 top: auto;
                 bottom: 46px;
@@ -331,7 +360,7 @@
                 letter-spacing: 5px;
             }
         }
-        @media (max-width: 860px) {
+        @media (max-width: 960px) {
             #worlds {
                 left: 12px;
                 right: 12px;
@@ -377,6 +406,18 @@
             #mobile-input { font-size: 13px; padding: 8px 9px; }
             #mobile-bar button { padding: 8px 10px; font-size: 12px; }
         }
+        /* The lighting panel fills the bottom-left on a phone, and the
+           right-aligned name runs into it. Lift the name above that panel. */
+        @media (max-width: 420px) {
+            #site-name {
+                left: 12px;
+                right: 12px;
+                bottom: 178px;
+                width: auto;
+                text-align: center;
+                letter-spacing: 2px;
+            }
+        }
         @media (prefers-reduced-motion: reduce) {
             #ui * { transition: none !important; }
         }
@@ -406,8 +447,9 @@
     </style>
 </head>
 <body>
-    <div id="ui">
-        <div id="site-name">alandeboer.computer</div>
+    <main id="ui">
+        <h1 id="site-name">alandeboer.computer</h1>
+        <p class="sr-only">A tiny 3D universe where Alan is always at his desk — thirteen worlds to wander, from a neon room to a tropical beach to a beagle pack on the hunt. One house beagle named Clark.</p>
         <div id="hint">drag to orbit &nbsp;·&nbsp; scroll to zoom &nbsp;·&nbsp; pet clark &nbsp;·&nbsp; click the monitor</div>
         <div id="controls">
             <div class="panel-title">lighting</div>
@@ -438,27 +480,27 @@
             </div>
         </div>
         <nav id="worlds" aria-label="Choose a world">
-            <button class="world active" data-world="room"><span class="dot"></span>the room</button>
-            <button class="world" data-world="forest"><span class="dot"></span>the woods</button>
-            <button class="world" data-world="northPole"><span class="dot"></span>north pole</button>
-            <button class="world" data-world="spaceship"><span class="dot"></span>spaceship</button>
-            <button class="world" data-world="river"><span class="dot"></span>the river</button>
-            <button class="world" data-world="lighthouse"><span class="dot"></span>lighthouse</button>
-            <button class="world" data-world="apiary"><span class="dot"></span>the apiary</button>
-            <button class="world" data-world="tavern"><span class="dot"></span>the tavern</button>
-            <button class="world" data-world="video"><span class="dot"></span>video store</button>
-            <button class="world" data-world="tillson"><span class="dot"></span>tillson st</button>
-            <button class="world" data-world="recall"><span class="dot"></span>total recall</button>
-            <button class="world" data-world="hunt"><span class="dot"></span>the hunt</button>
-            <button class="world" data-world="beach"><span class="dot"></span>the beach</button>
+            <button type="button" class="world active" data-world="room" aria-pressed="true"><span class="dot" aria-hidden="true"></span>the room</button>
+            <button type="button" class="world" data-world="forest" aria-pressed="false"><span class="dot" aria-hidden="true"></span>the woods</button>
+            <button type="button" class="world" data-world="northPole" aria-pressed="false"><span class="dot" aria-hidden="true"></span>north pole</button>
+            <button type="button" class="world" data-world="spaceship" aria-pressed="false"><span class="dot" aria-hidden="true"></span>spaceship</button>
+            <button type="button" class="world" data-world="river" aria-pressed="false"><span class="dot" aria-hidden="true"></span>the river</button>
+            <button type="button" class="world" data-world="lighthouse" aria-pressed="false"><span class="dot" aria-hidden="true"></span>lighthouse</button>
+            <button type="button" class="world" data-world="apiary" aria-pressed="false"><span class="dot" aria-hidden="true"></span>the apiary</button>
+            <button type="button" class="world" data-world="tavern" aria-pressed="false"><span class="dot" aria-hidden="true"></span>the tavern</button>
+            <button type="button" class="world" data-world="video" aria-pressed="false"><span class="dot" aria-hidden="true"></span>video store</button>
+            <button type="button" class="world" data-world="tillson" aria-pressed="false"><span class="dot" aria-hidden="true"></span>tillson st</button>
+            <button type="button" class="world" data-world="recall" aria-pressed="false"><span class="dot" aria-hidden="true"></span>total recall</button>
+            <button type="button" class="world" data-world="hunt" aria-pressed="false"><span class="dot" aria-hidden="true"></span>the hunt</button>
+            <button type="button" class="world" data-world="beach" aria-pressed="false"><span class="dot" aria-hidden="true"></span>the beach</button>
         </nav>
-        <button id="sound-btn"><span class="dot"></span>sound</button>
+        <button type="button" id="sound-btn" aria-pressed="false"><span class="dot" aria-hidden="true"></span>sound</button>
         <div id="mobile-bar" class="hidden">
-            <input id="mobile-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="type a command…">
+            <input id="mobile-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="type a command…" aria-label="type a command…">
             <button id="mobile-send" type="button" aria-label="Send">⏎</button>
             <button id="mobile-close" type="button" aria-label="Close">✕</button>
         </div>
-    </div>
+    </main>
 
     <script type="importmap">
     {
@@ -487,6 +529,7 @@
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.35;
         document.body.appendChild(renderer.domElement);
+        renderer.domElement.setAttribute('aria-label', 'Interactive 3D scene. Drag to orbit, scroll to zoom, pet Clark, click the monitor.');
         const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
 
         // ── Bloom pipeline: bright/emissive surfaces radiate ──
@@ -593,13 +636,14 @@
         controls.maxPolarAngle = 1.48;
         controls.minAzimuthAngle = -0.15;
         controls.maxAzimuthAngle = 1.35;
-        controls.autoRotate = true;
+        const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        controls.autoRotate = !prefersReducedMotion();
         controls.autoRotateSpeed = 0.18;
         controls.update();
 
         let resumeTimer;
         controls.addEventListener('start', () => { controls.autoRotate = false; clearTimeout(resumeTimer); });
-        controls.addEventListener('end',  () => { resumeTimer = setTimeout(() => (controls.autoRotate = true), 3500); });
+        controls.addEventListener('end',  () => { resumeTimer = setTimeout(() => { controls.autoRotate = !prefersReducedMotion(); }, 3500); });
 
         // ── Helpers ──
         // Physically-based default: diffuse-heavy but reacts to light direction
@@ -2318,9 +2362,9 @@
             if (m < 1440) return `${(m / 60) | 0}h ago`;
             return `${(m / 1440) | 0}d ago`;
         };
-        fetch('https://api.github.com/users/doppiscantsleep/repos?sort=pushed&per_page=2')
+        fetch('https://api.github.com/users/doppiscantsleep/repos?sort=pushed&per_page=8')
             .then(r => (r.ok ? r.json() : Promise.reject()))
-            .then(repos => Promise.all(repos.map(rp =>
+            .then(repos => Promise.all(repos.filter(rp => rp.size > 0).slice(0, 2).map(rp =>
                 fetch(`https://api.github.com/repos/doppiscantsleep/${rp.name}/commits?per_page=5`)
                     .then(r => (r.ok ? r.json() : []))
                     .then(cs => cs.map(c2 => ({
@@ -12482,7 +12526,11 @@
             } else {
                 document.getElementById('lamp-label').textContent = 'lamp';
             }
-            worldBtns.forEach(w => w.classList.toggle('active', w.dataset.world === th));
+            worldBtns.forEach(w => {
+                const on = w.dataset.world === th;
+                w.classList.toggle('active', on);
+                w.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
             document.getElementById('sound-btn').classList.remove('hidden');
             // the module interior is tight — keep the camera inside its hull
             controls.maxDistance = isSP ? 3.0 : isTillson ? 50 : isRecall ? 42 : (isHunt || isBeach || isRiver || isVideo) ? 38 : 22;
@@ -12957,6 +13005,7 @@
             if (soundOn && !audioCtx) buildAudio();
             if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
             soundBtn.classList.toggle('on', soundOn);
+            soundBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
         });
 
         // ═══════════════════════════════
@@ -16079,6 +16128,7 @@
                 mobileInputEl.placeholder = mobileBarGameMode === 'snake' ? 'w/a/s/d to steer, q to quit'
                     : mobileBarGameMode === 'invaders' ? 'a/d to move, f to fire, q to quit'
                     : 'type a command…';
+                mobileInputEl.setAttribute('aria-label', mobileInputEl.placeholder);
             }
 
             // ── Dust motes — slow rise with lateral drift ──
