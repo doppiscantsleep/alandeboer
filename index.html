@@ -10142,7 +10142,38 @@
             camera.position.set(portrait ? 3.4 : 5.3, portrait ? 8.0 : 5.8, portrait ? 19.0 : 11.6);
             controls.update();
         };
-        const setTheme = th => {
+        // Shareable world URLs. Picking a world writes #northpole (and the rest);
+        // loading that hash, or using back/forward, opens it. An unknown hash
+        // — including a retired world — stays on the room and leaves the bar alone.
+        const WORLD_SLUG = {
+            room: 'room', forest: 'forest', northPole: 'northpole', river: 'river',
+            apiary: 'apiary', tavern: 'tavern', video: 'video', tillson: 'tillson',
+            recall: 'recall', hunt: 'hunt',
+        };
+        const HASH_TO_THEME = {
+            room: 'room', forest: 'forest', woods: 'forest',
+            northpole: 'northPole', pole: 'northPole', christmas: 'northPole',
+            river: 'river', apiary: 'apiary', bees: 'apiary', tavern: 'tavern',
+            video: 'video', videostore: 'video', tillson: 'tillson', halloween: 'tillson',
+            recall: 'recall', totalrecall: 'recall', mars: 'recall',
+            hunt: 'hunt', beagles: 'hunt', rabbits: 'hunt', pack: 'hunt',
+        };
+        const hashSlug = () => {
+            const raw = location.hash.startsWith('#') ? location.hash.slice(1) : '';
+            if (!raw) return '';
+            try { return decodeURIComponent(raw.replace(/\+/g, ' ')).trim().toLowerCase(); }
+            catch { return raw.trim().toLowerCase(); }
+        };
+        const themeFromHash = () => {
+            const slug = hashSlug();
+            if (!slug) return 'room';
+            return HASH_TO_THEME[slug] || null;
+        };
+        const setTheme = (th, opts = {}) => {
+            if (!WORLD_SLUG[th]) th = 'room';
+            const fromHash = opts.fromHash === true;
+            // Back/forward and the address bar can notify twice for one change.
+            if (fromHash && th === theme) return;
             controls.minPolarAngle = th === 'room' ? 0.25 : 0;
             controls.maxPolarAngle = th === 'room' ? 1.48 : (th === 'recall' || th === 'video') ? 1.43 : Math.PI*0.8;
             controls.minAzimuthAngle = th === 'room' ? -0.15 : th === 'video' ? -0.65 : -Infinity;
@@ -10328,6 +10359,12 @@
                 controls.enabled = false;
                 controls.autoRotate = false;
                 npFrameCamera();
+            }
+            // Button clicks and `theme` in the terminal push a history entry.
+            // Hash-driven calls (load, back, forward, a typed hash) do not,
+            // so a shared alias like #christmas is left as the visitor sent it.
+            if (!fromHash && themeFromHash() !== th) {
+                history.pushState({ world: th }, '', '#' + WORLD_SLUG[th]);
             }
         };
         worldBtns.forEach(btn => btn.addEventListener('click', () => setTheme(btn.dataset.world)));
@@ -11503,9 +11540,16 @@
         if (new URLSearchParams(location.search).has('clean'))
             document.getElementById('ui').style.display = 'none';
 
-        // Deep-link a world via URL hash, e.g. #forest or #spaceship
-        const hashTheme = { forest: 'forest', northpole: 'northPole', christmas: 'northPole', river: 'river', apiary: 'apiary', tavern: 'tavern', video: 'video', videostore: 'video', tillson: 'tillson', halloween: 'tillson', recall: 'recall', totalrecall: 'recall', mars: 'recall', hunt: 'hunt', beagles: 'hunt', rabbits: 'hunt', pack: 'hunt', room: 'room' }[location.hash.slice(1).toLowerCase()];
-        if (hashTheme && hashTheme !== 'room') setTheme(hashTheme);
+        // Open the world named in the hash. A blank hash is the room.
+        // Anything unrecognized is also the room, with no message and no rewrite.
+        const openingTheme = themeFromHash();
+        if (openingTheme && openingTheme !== 'room') setTheme(openingTheme, { fromHash: true });
+        const onWorldHistory = () => {
+            const next = themeFromHash();
+            setTheme(next || 'room', { fromHash: true });
+        };
+        window.addEventListener('hashchange', onWorldHistory);
+        window.addEventListener('popstate', onWorldHistory);
 
         document.getElementById('brightness-slider').addEventListener('input', e => {
             params.brightness = parseFloat(e.target.value);
