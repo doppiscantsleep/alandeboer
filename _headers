@@ -1,7 +1,5 @@
-# The page, the stylesheet, and the script change together.
-# Revalidate them so a deploy shows up on the next visit.
-# HTML already does this by default. A rule for "/" also matches
-# every other file, so it is not listed here.
+# The page, the stylesheet, and the script change together, so revalidate them.
+# HTML already does this by default.
 /site.css
   Cache-Control: public, max-age=0, must-revalidate
 
@@ -11,3 +9,25 @@
 # The version is in the path, so the browser can keep the library.
 /vendor/three/0.160.0/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Pictures, the font, and the crawler files keep a four hour browser cache.
+/fonts/*
+  Cache-Control: public, max-age=14400, must-revalidate
+
+/favicon.ico
+  Cache-Control: public, max-age=14400, must-revalidate
+
+/favicon.png
+  Cache-Control: public, max-age=14400, must-revalidate
+
+/apple-touch-icon.png
+  Cache-Control: public, max-age=14400, must-revalidate
+
+/og.jpg
+  Cache-Control: public, max-age=14400, must-revalidate
+
+/robots.txt
+  Cache-Control: public, max-age=14400, must-revalidate
+
+/sitemap.xml
+  Cache-Control: public, max-age=14400, must-revalidate
