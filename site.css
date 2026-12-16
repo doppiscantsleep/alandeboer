@@ -1,0 +1,565 @@
+        @font-face {
+            font-family: 'Quicksand';
+            font-style: normal;
+            font-weight: 300 400;
+            font-display: swap;
+            src: url('/fonts/quicksand-latin.woff2') format('woff2');
+            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            clip-path: inset(50%);
+            white-space: nowrap;
+            border: 0;
+        }
+        body { background: #000; overflow: hidden; }
+        canvas {
+            display: block;
+            width: 100vw !important;
+            height: 100vh !important;
+        }
+        #ui {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            user-select: none;
+            font-family: 'Quicksand', sans-serif;
+        }
+        #site-name {
+            position: absolute;
+            top: 28px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(80, 110, 220, 0.45);
+            font-weight: 300;
+            font-size: 12px;
+            letter-spacing: 7px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        #hint {
+            position: absolute;
+            bottom: 28px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(80, 110, 220, 0.2);
+            font-weight: 300;
+            font-size: 9px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        /* Cinematic vignette */
+        #ui::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse at 50% 45%, transparent 52%, rgba(0,0,0,0.42) 100%);
+            pointer-events: none;
+        }
+
+        /* ── Lighting panel: frosted glass, one quiet instrument ── */
+        #controls {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            pointer-events: all;
+            padding: 14px 18px 16px;
+            background: rgba(7, 9, 20, 0.82);
+            border: 1px solid rgba(125, 150, 255, 0.22);
+            border-radius: 12px;
+            backdrop-filter: blur(14px) saturate(1.25);
+            -webkit-backdrop-filter: blur(14px) saturate(1.25);
+            box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
+        }
+        .panel-title {
+            color: rgba(150, 175, 255, 0.7);
+            font-weight: 300;
+            font-size: 9px;
+            letter-spacing: 3.5px;
+            text-transform: uppercase;
+            margin-bottom: 1px;
+            cursor: default;
+        }
+        .ctrl-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .ctrl-row label {
+            color: rgba(155, 180, 255, 0.88);
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 300;
+            font-size: 10px;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            width: 76px;
+            text-align: left;
+            flex-shrink: 0;
+            cursor: default;
+        }
+        .ctrl-row input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 116px;
+            height: 3px;
+            border-radius: 2px;
+            outline: none;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .ctrl-row input[type="range"]:focus-visible {
+            outline: 2px solid rgba(200, 216, 255, 0.95);
+            outline-offset: 5px;
+        }
+        #brightness-slider {
+            background: linear-gradient(to right, rgba(80,110,220,0.08), rgba(80,110,220,0.5));
+        }
+        #color-slider {
+            background: linear-gradient(to right, #0e1e55, #1a3aaa, #aac0ff, #ee8833);
+        }
+        #lamp-slider {
+            background: linear-gradient(to right, rgba(180,90,20,0.1), rgba(255,150,50,0.6));
+        }
+        #lamp-color-slider {
+            background: linear-gradient(to right, #2a0e00, #cc5500, #ffeedd, #aabbff);
+        }
+        #time-slider {
+            background: linear-gradient(to right, #0a1230, #28406e, #d08a4a, #aee0ff);
+        }
+        #season-slider {
+            background: linear-gradient(to right, #f0a8c8, #4a8a3a, #c88a2a, #e8eef2);
+        }
+        .ctrl-row.hidden { display: none; }
+
+        /* ── World picker: one chip per world, lit in that world's color ── */
+        #worlds {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            width: 620px;
+            gap: 3px;
+            pointer-events: all;
+            padding: 5px;
+            background: rgba(7, 9, 20, 0.82);
+            border: 1px solid rgba(125, 150, 255, 0.22);
+            border-radius: 12px;
+            backdrop-filter: blur(14px) saturate(1.25);
+            -webkit-backdrop-filter: blur(14px) saturate(1.25);
+            box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
+        }
+        .world {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 13px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: rgba(150, 170, 230, 0.8);
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 300;
+            font-size: 10px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: color 0.2s, background 0.2s, border-color 0.2s;
+        }
+        .world .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--wc);
+            box-shadow: 0 0 6px var(--wc);
+            opacity: 0.45;
+            transition: opacity 0.2s, box-shadow 0.2s;
+        }
+        .world:hover {
+            color: rgba(205, 220, 255, 0.92);
+            background: rgba(95, 120, 210, 0.10);
+        }
+        .world:focus-visible {
+            outline: 2px solid rgba(200, 216, 255, 0.95);
+            outline-offset: 2px;
+        }
+        .world.active {
+            color: rgba(228, 236, 255, 0.95);
+            background: color-mix(in srgb, var(--wc) 11%, transparent);
+            border-color: color-mix(in srgb, var(--wc) 40%, transparent);
+        }
+        .world.active .dot {
+            opacity: 1;
+            box-shadow: 0 0 10px var(--wc), 0 0 2px rgba(255, 255, 255, 0.9);
+        }
+        .world[data-world="room"]      { --wc: #7d9bff; }
+        .world[data-world="forest"]    { --wc: #6fd07a; }
+        .world[data-world="northPole"] { --wc: #7ce8ff; }
+        .world[data-world="spaceship"] { --wc: #ff8d5c; }
+        .world[data-world="river"]     { --wc: #5fc0d8; }
+        .world[data-world="lighthouse"] { --wc: #ffd27a; }
+        .world[data-world="apiary"]    { --wc: #f0b428; }
+        .world[data-world="tavern"]    { --wc: #d85c28; }
+        .world[data-world="video"]     { --wc: #ffec3d; }
+        .world[data-world="tillson"]   { --wc: #ff7418; }
+        .world[data-world="recall"]    { --wc: #ff5a3c; }
+        .world[data-world="hunt"]      { --wc: #e8a02a; }
+        .world[data-world="pasture"]   { --wc: #d6b44a; }
+        .world[data-world="beach"]     { --wc: #2ec8b8; }
+
+        .ctrl-sep {
+            height: 1px;
+            background: rgba(110, 140, 255, 0.12);
+            margin: 2px 0;
+        }
+
+        /* Calm and sound stack in one corner. Sound keeps the top slot
+           on a desktop and the bottom slot on a phone. */
+        #tools {
+            position: absolute;
+            top: 136px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 8px;
+            pointer-events: none;
+        }
+        #calm-btn {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            pointer-events: all;
+            padding: 8px 13px;
+            background: rgba(7, 9, 20, 0.82);
+            border: 1px solid rgba(125, 150, 255, 0.22);
+            border-radius: 10px;
+            backdrop-filter: blur(14px) saturate(1.25);
+            -webkit-backdrop-filter: blur(14px) saturate(1.25);
+            color: rgba(150, 170, 230, 0.8);
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 300;
+            font-size: 10px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: color 0.2s, border-color 0.2s;
+        }
+        #calm-btn .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #c6b4f2;
+            box-shadow: 0 0 6px #c6b4f2;
+            opacity: 0.35;
+            transition: opacity 0.2s;
+        }
+        #calm-btn:hover { color: rgba(205, 220, 255, 0.92); }
+        #calm-btn:focus-visible {
+            outline: 2px solid rgba(200, 216, 255, 0.95);
+            outline-offset: 2px;
+        }
+        #calm-btn.on {
+            color: rgba(236, 232, 255, 0.96);
+            border-color: rgba(186, 170, 230, 0.55);
+        }
+        #calm-btn.on .dot { opacity: 1; }
+
+        /* First visit on a touch screen. The corner hint is hidden on a phone. */
+        #touch-hint {
+            position: absolute;
+            left: 50%;
+            top: 42%;
+            transform: translate(-50%, -50%);
+            width: min(78vw, 260px);
+            padding: 16px 16px 12px;
+            pointer-events: all;
+            text-align: center;
+            background: rgba(7, 9, 20, 0.88);
+            border: 1px solid rgba(125, 150, 255, 0.28);
+            border-radius: 14px;
+            backdrop-filter: blur(14px) saturate(1.25);
+            -webkit-backdrop-filter: blur(14px) saturate(1.25);
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+            z-index: 6;
+            animation: touch-hint-in 0.7s ease 0.4s both;
+        }
+        #touch-hint.hidden { display: none; }
+        #touch-hint p {
+            color: rgba(214, 224, 255, 0.92);
+            font-weight: 300;
+            font-size: 13px;
+            letter-spacing: 0.2px;
+            line-height: 1.55;
+            text-transform: lowercase;
+        }
+        #touch-hint button {
+            margin-top: 12px;
+            padding: 7px 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(125, 150, 255, 0.35);
+            background: rgba(125, 150, 255, 0.12);
+            color: rgba(228, 236, 255, 0.95);
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 300;
+            font-size: 10px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+        #touch-hint button:hover { color: #fff; }
+        #touch-hint button:focus-visible {
+            outline: 2px solid rgba(200, 216, 255, 0.95);
+            outline-offset: 2px;
+        }
+        @keyframes touch-hint-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* ── Sound toggle: appears only at the river ── */
+        #sound-btn {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            pointer-events: all;
+            padding: 8px 13px;
+            background: rgba(7, 9, 20, 0.82);
+            border: 1px solid rgba(125, 150, 255, 0.22);
+            border-radius: 10px;
+            backdrop-filter: blur(14px) saturate(1.25);
+            -webkit-backdrop-filter: blur(14px) saturate(1.25);
+            color: rgba(150, 170, 230, 0.8);
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 300;
+            font-size: 10px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: color 0.2s, border-color 0.2s;
+        }
+        #sound-btn .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #5fc0d8;
+            box-shadow: 0 0 6px #5fc0d8;
+            opacity: 0.35;
+            transition: opacity 0.2s;
+        }
+        #sound-btn:hover { color: rgba(205, 220, 255, 0.92); }
+        #sound-btn:focus-visible {
+            outline: 2px solid rgba(200, 216, 255, 0.95);
+            outline-offset: 2px;
+        }
+        #sound-btn.on {
+            color: rgba(228, 236, 255, 0.95);
+            border-color: rgba(95, 192, 216, 0.4);
+        }
+        #sound-btn.on .dot { opacity: 1; }
+        #sound-btn.hidden { display: none; }
+
+        /* ── Mobile keyboard bar: the terminal/laptop app need typed input,
+           but touch devices have no physical keyboard to trigger it ── */
+        #mobile-bar {
+            position: absolute;
+            left: 50%;
+            bottom: 20px;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            pointer-events: all;
+            box-sizing: border-box;
+            padding: 10px 12px;
+            background: rgba(7, 9, 20, 0.92);
+            border: 1px solid rgba(125, 150, 255, 0.28);
+            border-radius: 12px;
+            backdrop-filter: blur(14px) saturate(1.25);
+            -webkit-backdrop-filter: blur(14px) saturate(1.25);
+            box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
+            z-index: 20;
+            width: min(92vw, 420px);
+        }
+        #mobile-bar.hidden { display: none; }
+        #mobile-input {
+            flex: 1;
+            min-width: 0;
+            background: rgba(150, 170, 230, 0.08);
+            border: 1px solid rgba(125, 150, 255, 0.22);
+            border-radius: 8px;
+            padding: 9px 11px;
+            color: rgba(230, 237, 255, 0.95);
+            font-family: 'Quicksand', sans-serif;
+            font-size: 14px;
+            outline: none;
+        }
+        #mobile-input::placeholder { color: rgba(150, 170, 230, 0.4); }
+        #mobile-bar button {
+            flex-shrink: 0;
+            padding: 9px 13px;
+            background: rgba(125, 150, 255, 0.14);
+            border: 1px solid rgba(125, 150, 255, 0.3);
+            border-radius: 8px;
+            color: rgba(210, 222, 255, 0.9);
+            font-family: 'Quicksand', sans-serif;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        #mobile-bar button:active { background: rgba(125, 150, 255, 0.28); }
+        #mobile-bar button:focus-visible,
+        #mobile-input:focus-visible {
+            outline: 2px solid rgba(200, 216, 255, 0.95);
+            outline-offset: 2px;
+        }
+
+        /* narrow desktops: the picker grid would overlap the centered
+           site name, so the name joins the hint at the bottom */
+        @media (max-width: 1500px) and (min-width: 961px) {
+            #site-name {
+                top: auto;
+                bottom: 46px;
+                font-size: 10px;
+                letter-spacing: 5px;
+            }
+        }
+        @media (max-width: 960px) {
+            #worlds {
+                left: 12px;
+                right: 12px;
+                width: auto;
+                top: 12px;
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+                gap: 3px;
+            }
+            .world { padding: 7px 6px; font-size: 9px; letter-spacing: 1px; gap: 5px; justify-content: center; }
+            #controls {
+                top: auto;
+                bottom: 16px;
+                left: 12px;
+                padding: 11px 14px 13px;
+                gap: 10px;
+            }
+            .ctrl-row input[type="range"] { width: 90px; }
+            #site-name {
+                top: auto;
+                bottom: 20px;
+                left: auto;
+                right: 14px;
+                transform: none;
+                font-size: 9px;
+                letter-spacing: 3px;
+            }
+            #tools {
+                top: auto;
+                bottom: 48px;
+                right: 12px;
+                flex-direction: column-reverse;
+            }
+            #hint { display: none; }
+            #mobile-bar {
+                left: 12px;
+                right: 12px;
+                bottom: 16px;
+                transform: none;
+                width: auto;
+                padding: 8px 8px 8px 10px;
+                gap: 6px;
+            }
+            #mobile-input { font-size: 13px; padding: 8px 9px; }
+            #mobile-bar button { padding: 8px 10px; font-size: 12px; }
+        }
+        /* The lighting panel fills the bottom-left on a phone, and the
+           right-aligned name runs into it. Lift the name above that panel. */
+        @media (max-width: 420px) {
+            #site-name {
+                left: 12px;
+                right: 12px;
+                bottom: 178px;
+                width: auto;
+                text-align: center;
+                letter-spacing: 2px;
+            }
+        }
+        #np-pad {
+            position: absolute;
+            left: 16px;
+            right: 16px;
+            bottom: 16px;
+            display: none;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 12px;
+            z-index: 6;
+            pointer-events: none;
+        }
+        #ui.np-mode #np-pad { display: flex; }
+        #ui.np-mode #controls { display: none; }
+        #ui.np-mode #hint { bottom: 78px; }
+        #ui.np-mode #site-name { bottom: 102px; }
+        #np-pad .np-cluster { display: flex; gap: 8px; pointer-events: none; }
+        #np-pad button {
+            pointer-events: all;
+            touch-action: none;
+            min-width: 72px;
+            min-height: 48px;
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(180, 220, 255, 0.35);
+            background: rgba(7, 18, 36, 0.82);
+            color: rgba(236, 246, 255, 0.92);
+            font-family: 'Quicksand', sans-serif;
+            font-size: 13px;
+            letter-spacing: 1px;
+            text-transform: lowercase;
+            cursor: pointer;
+        }
+        #np-pad button:focus-visible {
+            outline: 2px solid rgba(200, 230, 255, 0.95);
+            outline-offset: 2px;
+        }
+        @media (max-width: 960px) {
+            #ui.np-mode #site-name { display: none; }
+            #ui.np-mode #tools { top: auto; bottom: 78px; right: 16px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #ui * { transition: none !important; animation: none !important; }
+        }
+        html.is-calm #ui * { transition: none !important; animation: none !important; }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: rgba(205, 220, 255, 0.92);
+            box-shadow: 0 0 7px rgba(140, 170, 255, 0.75), 0 0 0 3px rgba(140, 170, 255, 0.14);
+            cursor: pointer;
+            transition: box-shadow 0.15s, background 0.15s;
+        }
+        input[type="range"]:hover::-webkit-slider-thumb {
+            background: #ffffff;
+            box-shadow: 0 0 10px rgba(160, 190, 255, 0.95), 0 0 0 4px rgba(140, 170, 255, 0.22);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: rgba(205, 220, 255, 0.92);
+            box-shadow: 0 0 7px rgba(140, 170, 255, 0.75), 0 0 0 3px rgba(140, 170, 255, 0.14);
+            border: none;
+            cursor: pointer;
+        }
