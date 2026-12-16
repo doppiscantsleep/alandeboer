@@ -1,0 +1,17 @@
+# Cloudflare Pages cache rules.
+# HTML and the unversioned app files revalidate, so a deploy shows up immediately.
+# three.js is pinned in the path, so the browser can keep it.
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/site.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/site.css
+  Cache-Control: public, max-age=0, must-revalidate
+
+/vendor/three/0.160.0/*
+  Cache-Control: public, max-age=31536000, immutable
