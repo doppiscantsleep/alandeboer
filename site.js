@@ -15,7 +15,7 @@
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.35;
         document.body.appendChild(renderer.domElement);
-        renderer.domElement.setAttribute('aria-label', 'Interactive 3D scene. Drag to orbit, scroll to zoom, pet Clark, click the monitor, the guitar, the window, or the lights.');
+        renderer.domElement.setAttribute('aria-label', 'Interactive 3D scene. Drag to orbit, scroll to zoom, pet Clark, click the monitor, the guitar, the window, the lights, or the rack.');
         const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
 
         // ── Bloom pipeline: bright/emissive surfaces radiate ──
@@ -1318,6 +1318,212 @@
         };
         let rmLightLabelUntil = -10;
 
+        // A short rack in the back corner, beside the bookshelf. Port lights blink.
+        // Clicking it runs a packet along the blue cable to the monitor,
+        // then out the window, and prints a traceroute.
+        const rmRackAt = [1.48, -2.4];
+        let rmTraceLines = null;
+        let rmTraceActive = false;
+        let rmTraceT0 = -1;
+        let rmTraceShown = 0;
+        let rmTracePane = null;
+        let rmGlanceUntil = 0;
+        let rmTraceSoundAt = -10;
+        function buildTraceHops() {
+            const hosts = [
+                ['your-browser', 0.5 + Math.random() * 1.1],
+                ['cloudflare-edge', 6 + Math.random() * 4.5],
+                ['alandeboer.computer', 1.4 + Math.random() * 2.8],
+                ['desk-switch.lan', 0.2 + Math.random() * 0.4],
+                ['window.night.city', 2.5 + Math.random() * 3.5],
+                ['clark.treat-bowl.local', 0.2 + Math.random() * 0.5],
+            ];
+            const lines = [
+                ['$ traceroute clark.treat-bowl.local', '#7ee787'],
+                ['across the room, out the window', '#5a6373'],
+            ];
+            let acc = 0;
+            hosts.forEach((h, i) => {
+                acc += h[1];
+                const num = String(i + 1).padStart(2, ' ');
+                const name = h[0].padEnd(22, ' ');
+                const ms = acc < 10 ? acc.toFixed(1) : String(Math.round(acc));
+                const col = i === hosts.length - 1 ? '#ffa657' : (i === 2 ? '#79c0ff' : '#9aa4b2');
+                lines.push([`${num}  ${name}  ${ms} ms`, col]);
+            });
+            lines.push(['clark is online. he heard it.', '#7ee787']);
+            return lines;
+        }
+        const traceEl = document.getElementById('trace');
+        const traceBody = document.getElementById('trace-body');
+        const paintTrace = n => {
+            traceBody.replaceChildren();
+            for (let i = 0; i < n && rmTraceLines && i < rmTraceLines.length; i++) {
+                const row = document.createElement('div');
+                row.style.color = rmTraceLines[i][1];
+                row.textContent = rmTraceLines[i][0];
+                traceBody.appendChild(row);
+            }
+            rmTracePane = rmTraceLines;
+            rmTraceShown = n;
+            monLastDraw = -10;
+        };
+        const endTrace = () => {
+            rmTraceActive = false;
+            rmTracePane = null;
+            rmTraceShown = 0;
+            traceEl.classList.add('hidden');
+            rmPackets.forEach(p => { p.visible = false; });
+            monLastDraw = -10;
+        };
+        const rmRack = new THREE.Group();
+        rmRack.position.set(rmRackAt[0], 0, rmRackAt[1]);
+        roomGroup.add(rmRack);
+        const RACK_W = 0.46, RACK_H = 0.98, RACK_D = 0.32;
+        const rackSteel = lm(0x3a4250, 0, 0, 0.42, 0.78);
+        const rackDark = lm(0x14181e, 0, 0, 0.55, 0.45);
+        const rackFace = lm(0x1c222b, 0, 0, 0.48, 0.4);
+        const rackPart = (w, h, d, mat, x, y, z, shadow = true) => {
+            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            m.position.set(x, y, z);
+            m.castShadow = m.receiveShadow = shadow;
+            rmRack.add(m);
+            return m;
+        };
+        rackPart(0.028, RACK_H, RACK_D, rackSteel, -RACK_W / 2 + 0.014, RACK_H / 2, 0);
+        rackPart(0.028, RACK_H, RACK_D, rackSteel, RACK_W / 2 - 0.014, RACK_H / 2, 0);
+        rackPart(RACK_W, 0.028, RACK_D, rackSteel, 0, RACK_H - 0.014, 0);
+        rackPart(RACK_W, 0.03, RACK_D, rackDark, 0, 0.02, 0);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+            rackPart(0.045, 0.016, 0.05, rackDark, sx * (RACK_W / 2 - 0.03), 0.008, sz * (RACK_D / 2 - 0.03));
+        }
+        const swY = 0.74, rtY = 0.52;
+        rackPart(RACK_W - 0.07, 0.09, 0.022, rackFace, 0, swY, RACK_D / 2 - 0.006);
+        rackPart(RACK_W - 0.07, 0.12, 0.022, rackFace, 0, rtY, RACK_D / 2 - 0.006);
+        rackPart(RACK_W - 0.07, 0.22, 0.016, lm(0x10141a, 0, 0, 0.7, 0.2), 0, 0.28, RACK_D / 2 - 0.01);
+        for (let i = 0; i < 6; i++) {
+            rackPart(0.034, 0.004, 0.006, rackDark, -0.1 + i * 0.04, 0.22, RACK_D / 2, false);
+        }
+        const rackLeds = [];
+        const addLed = (x, y, hex, base, rate) => {
+            const mat = new THREE.MeshStandardMaterial({
+                color: 0x101410, emissive: hex, emissiveIntensity: base, roughness: 0.35,
+            });
+            const m = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.008, 0.008), mat);
+            m.position.set(x, y, RACK_D / 2 + 0.008);
+            m.castShadow = m.receiveShadow = false;
+            rmRack.add(m);
+            rackLeds.push({ mat, base, rate, phase: rackLeds.length * 0.73 });
+            rackPart(0.02, 0.014, 0.008, rackDark, x, y - 0.016, RACK_D / 2 + 0.002, false);
+        };
+        for (let i = 0; i < 8; i++) {
+            const down = i === 5;
+            const busy = i === 2 || i === 6;
+            addLed(
+                -0.15 + i * 0.042, swY + 0.012,
+                down ? 0xff4466 : 0x3dff7a,
+                down ? 0.4 : (busy ? 1.55 : 0.95),
+                busy ? 2.4 : 1.1 + (i % 3) * 0.28,
+            );
+        }
+        addLed(-0.12, rtY + 0.028, 0xffb15a, 1.25, 0.8);
+        for (let i = 0; i < 3; i++) addLed(-0.04 + i * 0.05, rtY + 0.028, 0x3dff7a, 1.05, 1.6 + i * 0.35);
+        const addAntenna = (x, lean) => {
+            const g = new THREE.Group();
+            g.position.set(x, rtY + 0.07, RACK_D / 2 + 0.012);
+            g.rotation.x = lean;
+            rmRack.add(g);
+            const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.11, 6), rackSteel);
+            mast.position.y = 0.055;
+            mast.castShadow = false;
+            g.add(mast);
+            const tip = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), rmBrass);
+            tip.position.y = 0.114;
+            g.add(tip);
+        };
+        addAntenna(-0.1, 0.42);
+        addAntenna(0.1, 0.22);
+        const rackTagCv = mkCanvas(256, 64);
+        {
+            const tg = rackTagCv.getContext('2d');
+            tg.fillStyle = '#14181e';
+            tg.fillRect(0, 0, 256, 64);
+            tg.fillStyle = '#9fd0ff';
+            tg.font = 'bold 32px monospace';
+            tg.textAlign = 'center';
+            tg.fillText('lab', 128, 44);
+        }
+        const rackTag = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.12, 0.03),
+            new THREE.MeshStandardMaterial({ map: asTex(rackTagCv), roughness: 0.6, metalness: 0.15 })
+        );
+        rackTag.position.set(0.1, RACK_H - 0.055, RACK_D / 2 + 0.001);
+        rmRack.add(rackTag);
+        const rmRackHit = new THREE.Mesh(
+            new THREE.BoxGeometry(RACK_W + 0.2, RACK_H + 0.06, RACK_D + 0.22),
+            new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false })
+        );
+        rmRackHit.position.set(0, RACK_H / 2, 0.06);
+        rmRackHit.castShadow = rmRackHit.receiveShadow = false;
+        rmRack.add(rmRackHit);
+        rmRack.updateMatrixWorld(true);
+        const rmPort = rmRack.localToWorld(new THREE.Vector3(0.144, swY, RACK_D / 2 + 0.02));
+        const rmTraceCurve = new THREE.CatmullRomCurve3([
+            rmPort,
+            new THREE.Vector3(rmPort.x - 0.08, 0.28, rmPort.z + 0.28),
+            new THREE.Vector3(1.2, 0.045, -1.35),
+            new THREE.Vector3(1.15, 0.04, -0.35),
+            new THREE.Vector3(-0.15, 0.045, -0.58),
+            new THREE.Vector3(-0.15, 0.62, -0.56),
+            new THREE.Vector3(-0.15, 1.18, -0.4),
+            new THREE.Vector3(-0.8, 0.72, -0.64),
+            new THREE.Vector3(-1.75, 1.15, -0.7),
+            new THREE.Vector3(-2.42, 1.62, -0.7),
+            new THREE.Vector3(-3.02, 1.8, -0.68),
+        ], false, 'centripetal');
+        const rmTraceCable = new THREE.Mesh(
+            new THREE.TubeGeometry(rmTraceCurve, 72, 0.0075, 5, false),
+            new THREE.MeshStandardMaterial({ color: 0x24508f, roughness: 0.58, metalness: 0.18 })
+        );
+        rmTraceCable.castShadow = false;
+        rmTraceCable.receiveShadow = false;
+        roomGroup.add(rmTraceCable);
+        const rmPackets = [];
+        const rmPacketGeo = new THREE.BoxGeometry(0.022, 0.022, 0.12);
+        const rmPacketTangent = new THREE.Vector3();
+        for (let i = 0; i < 4; i++) {
+            const mat = new THREE.MeshStandardMaterial({
+                color: 0x102033,
+                emissive: i % 2 ? 0x7ee787 : 0x79c0ff,
+                emissiveIntensity: 3.2,
+                roughness: 0.25,
+            });
+            const m = new THREE.Mesh(rmPacketGeo, mat);
+            m.visible = false;
+            m.castShadow = false;
+            m.frustumCulled = false;
+            roomGroup.add(m);
+            rmPackets.push(m);
+        }
+        document.getElementById('trace-close').addEventListener('click', endTrace);
+        function startRoomTrace() {
+            const now = readWall();
+            rmTraceLines = buildTraceHops();
+            rmTraceActive = true;
+            rmTraceT0 = now;
+            rmTraceShown = 0;
+            rmGlanceUntil = now + 3.8;
+            const reveal = prefersReducedMotion() ? rmTraceLines.length : 1;
+            paintTrace(reveal);
+            traceEl.classList.remove('hidden');
+            if (soundOn && now - rmTraceSoundAt > 0.6) {
+                rmTraceSoundAt = now;
+                if (!audioCtx) buildAudio();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                rmPlayTrace();
+            }
+        }
+
         addTarget = scene; // ── the beagle travels between worlds ──
 
         // ── Clark the beagle ──
@@ -2195,7 +2401,15 @@
             mc.fillStyle = '#11141b'; mc.fillRect(698, 26, W - 698, 20);
             mc.fillStyle = '#8a93a3'; mc.fillText('zsh — alan@computer', 712, 40);
             mc.font = '12px monospace';
-            if (ghLines) {
+            if (rmTracePane && rmTraceShown > 0) {
+                mc.font = '11px monospace';
+                const view = rmTracePane.slice(0, rmTraceShown);
+                for (let i = 0; i < view.length && i < 16; i++) {
+                    mc.fillStyle = view[i][1];
+                    const text = view[i][0];
+                    mc.fillText(text.length > 38 ? text.slice(0, 37) + '…' : text, 712, 62 + i * 16);
+                }
+            } else if (ghLines) {
                 const shown = 1 + Math.floor(t / 1.6) % ghLines.length;
                 for (let i = 0; i < shown; i++) {
                     mc.fillStyle = ghLines[i][1];
@@ -2390,7 +2604,7 @@
                     'links.txt': mkFile('github.com/doppiscantsleep\nalandeboer.computer'),
                     '.bashrc': mkFile('# nothing to see here\nalias ll="ls -la"\nalias clark="echo good boy"'),
                     worlds: mkDir({
-                        'room.world': mkFile('The Room — a night-lit desk, city lights through the window. A guitar by the chair. Click it and Clark comes to listen. Click the window and a storm crosses the city. A string of lights hangs across the room. Click it and the room shifts warm, cool, or out.'),
+                        'room.world': mkFile('The Room — a night-lit desk, city lights through the window. A guitar by the chair. Click it and Clark comes to listen. Click the window and a storm crosses the city. A string of lights hangs across the room. Click it and the room shifts warm, cool, or out. A short rack stands in the corner. Click it and a packet crosses the room.'),
                         'forest.world': mkFile('The Woods — a campfire clearing, seasons turning through the pines.'),
                         'northpole.world': mkFile('North Pole — a Christmas snow walk. Arrows to move, space to jump.'),
                         'river.world': mkFile('The River — a dam, salmon running, anglers on the bank.'),
@@ -2448,6 +2662,7 @@
             rm: 'remove a file', echo: 'print text, or > file to write it',
             curl: 'transfer data from a URL', wget: 'fetch a URL to the screen',
             ping: 'send requests to a host and time the replies',
+            traceroute: 'trace a packet across the room to clark',
             nslookup: 'query DNS for a hostname', neofetch: 'show system info, with flair',
             theme: 'switch the 3d scene: theme <name>', clark: 'summon a howl',
             history: 'list previously run commands', ps: 'list running processes',
@@ -2464,7 +2679,7 @@
                     termEcho('files: ls · cd · pwd · cat · mkdir · touch · rm · echo', '#e6edf3');
                     termEcho('system: whoami · hostname · uname · date · uptime · ps · df · free', '#e6edf3');
                     termEcho('more: neofetch · history · man <cmd> · clear', '#e6edf3');
-                    termEcho('network: curl · ping · nslookup · ifconfig', '#e6edf3');
+                    termEcho('network: curl · ping · nslookup · traceroute · ifconfig', '#e6edf3');
                     termEcho('site: about · links · worlds · theme <name> · clark · rewind', '#e6edf3');
                     termEcho('games: snake · invaders', '#e6edf3');
                     break;
@@ -2664,6 +2879,21 @@
                         })
                         .catch(() => termEcho(`${parts[0]}: (7) couldn't connect — blocked by CORS or unreachable`, '#ff7b72'))
                         .finally(() => { monLastDraw = -10; });
+                    break;
+                }
+                case 'traceroute':
+                case 'tracepath':
+                case 'trace': {
+                    const host = rawParts[1];
+                    if (host && host.toLowerCase() !== 'clark.treat-bowl.local') {
+                        termEcho(`traceroute to ${host}`, '#5a6373');
+                        termEcho(' 1  your-browser            0.8 ms', '#9aa4b2');
+                        termEcho(' 2  cloudflare-edge         8 ms', '#9aa4b2');
+                        termEcho(` 3  ${host}  12 ms`, '#79c0ff');
+                        termEcho('trace complete', '#7ee787');
+                    } else {
+                        for (const ln of buildTraceHops()) if (ln[0]) termEcho(ln[0], ln[1]);
+                    }
                     break;
                 }
                 case 'ping': {
@@ -2934,7 +3164,7 @@
         const touchHintText = th => {
             if (th === 'northPole') return 'left and right to walk<br>jump to hop<br>the buttons sit along the bottom';
             if (th === 'pasture') return 'drag to look around<br>pinch to zoom<br>tap a horse, or the gate, and clark comes over';
-            if (th === 'room') return 'drag to look around<br>pinch to zoom<br>tap clark, the monitor, the guitar, the window, or the lights';
+            if (th === 'room') return 'drag to look around<br>pinch to zoom<br>tap clark, the monitor, the guitar, the window, the lights, or the rack';
             return 'drag to look around<br>pinch to zoom<br>tap clark, or anything with a little life in it';
         };
         const dismissTouchHint = () => {
@@ -10472,7 +10702,7 @@
             renderer.domElement.setAttribute('aria-label', isPasture
                 ? 'The pasture. Blade, Frank, Murray, and Tilly. Click a horse, or click the gate and Clark comes to the fence.'
                 : isRoom
-                ? 'Interactive 3D scene. Drag to orbit, scroll to zoom, pet Clark, click the monitor, the guitar, the window, or the lights.'
+                ? 'Interactive 3D scene. Drag to orbit, scroll to zoom, pet Clark, click the monitor, the guitar, the window, the lights, or the rack.'
                 : 'Interactive 3D scene. Drag to orbit, scroll to zoom, pet Clark, click the monitor.');
             if (isNP) {
                 controls.enabled = false;
@@ -10560,6 +10790,38 @@
             osc.start(st);
             osc.stop(st + 0.1);
             osc.onended = () => { osc.disconnect(); g.disconnect(); };
+        };
+        // A low hum and a few soft clicks. Quiet, and only while sound is on.
+        const rmPlayTrace = () => {
+            if (!audioCtx) return;
+            const st = audioCtx.currentTime + 0.015;
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(96, st);
+            osc.frequency.linearRampToValueAtTime(128, st + 0.4);
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.0001, st);
+            g.gain.exponentialRampToValueAtTime(0.02, st + 0.05);
+            g.gain.exponentialRampToValueAtTime(0.0001, st + 1.3);
+            osc.connect(g).connect(audioCtx.destination);
+            osc.start(st);
+            osc.stop(st + 1.35);
+            osc.onended = () => { osc.disconnect(); g.disconnect(); };
+            for (let i = 0; i < 4; i++) {
+                const t0 = st + 0.1 + i * 0.24;
+                const click = audioCtx.createOscillator();
+                click.type = 'sine';
+                click.frequency.setValueAtTime(920 - i * 50, t0);
+                click.frequency.exponentialRampToValueAtTime(380, t0 + 0.03);
+                const cg = audioCtx.createGain();
+                cg.gain.setValueAtTime(0.0001, t0);
+                cg.gain.exponentialRampToValueAtTime(0.014, t0 + 0.004);
+                cg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.04);
+                click.connect(cg).connect(audioCtx.destination);
+                click.start(t0);
+                click.stop(t0 + 0.05);
+                click.onended = () => { click.disconnect(); cg.disconnect(); };
+            }
         };
         const buildAudio = () => {
             audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -11300,6 +11562,7 @@
             }
         };
         addInteract([rmLightHit, ...rmBulbs], { theme: 'room', onClick: cycleStringLights });
+        addInteract(rmRack, { theme: 'room', onClick: startRoomTrace });
         // Neon sign: click any shape, the whole sign hue-shifts and buzzes to life
         const neonPaletteShift = () => {
             const hsl = { h: 0, s: 0, l: 0 };
@@ -12220,6 +12483,17 @@
             }
             if (ds.mode !== 'inBed') dogBody.scale.y += (1 - dogBody.scale.y) * lerpK;
             dogBody.rotation.x += (0 - dogBody.rotation.x) * lerpK;
+            if (theme === 'room' && wallT < rmGlanceUntil && ds.mode !== 'roll' && ds.mode !== 'shake' && ds.mode !== 'howling' && ds.mode !== 'listening' && ds.mode !== 'fetching') {
+                const ang = Math.atan2(rmRackAt[0] - ds.pos[0], rmRackAt[1] - ds.pos[1]);
+                let turn = ang - ds.facing;
+                while (turn > Math.PI) turn -= Math.PI * 2;
+                while (turn < -Math.PI) turn += Math.PI * 2;
+                headYaw = Math.max(-0.9, Math.min(0.9, turn));
+                headPitch = ds.mode === 'inBed' ? -0.05 : -0.25;
+                earL.rotation.x = -0.2;
+                earR.rotation.x = -0.16;
+                if (!isMoving) tail.rotation.y = Math.sin(wallT * 5.5) * 0.4;
+            }
             dogHeadGrp.rotation.x += (headPitch - dogHeadGrp.rotation.x) * lerpK;
             dogHeadGrp.rotation.y += (headYaw - dogHeadGrp.rotation.y) * lerpK;
 
@@ -12360,6 +12634,30 @@
                     rmLightSprite.visible = false;
                     rmLightSprite.material.opacity = 0;
                 }
+
+                // Rack ports stay lit. Calm holds them steady; otherwise they blink softly.
+                const traceMoving = rmTraceActive && !calm && rmTraceT0 >= 0;
+                if (traceMoving) {
+                    const u = (wallT - rmTraceT0) / 4.6;
+                    for (let i = 0; i < rmPackets.length; i++) {
+                        const s = u - i * 0.1;
+                        const p = rmPackets[i];
+                        if (s > 0.02 && s < 0.985) {
+                            p.visible = true;
+                            p.position.copy(rmTraceCurve.getPoint(s));
+                            rmTraceCurve.getTangent(s, rmPacketTangent);
+                            p.lookAt(rmPacketTangent.add(p.position));
+                            p.material.emissiveIntensity = 3.6 + Math.sin(wallT * 9 + i) * 0.7;
+                        } else p.visible = false;
+                    }
+                } else if (rmPackets[0].visible) {
+                    rmPackets.forEach(p => { p.visible = false; });
+                }
+                const ledDim = 0.5 + 0.5 * Math.min(b, 1.6);
+                rackLeds.forEach(led => {
+                    const blink = calm ? 1 : 0.62 + 0.38 * Math.sin(t * led.rate + led.phase);
+                    led.mat.emissiveIntensity = led.base * blink * ledDim * (1 - rmStormEnv * 0.25);
+                });
 
                 // Hemisphere — whole-scene ambient fill, color-shifted.
                 // A storm pulls it down, and a bolt punches it back up.
@@ -14144,6 +14442,17 @@
                     if (zoomSavedFrom === 'lap') { drawMBIdle(); mbTex.needsUpdate = true; }
                     zoomSavedFrom = null;
                 }
+            }
+            if (rmTraceActive) {
+                const calmTrace = prefersReducedMotion();
+                const paced = 1 + Math.floor((wallT - rmTraceT0) / 0.42);
+                const count = calmTrace
+                    ? rmTraceLines.length
+                    : Math.min(rmTraceLines.length, Math.max(rmTraceShown, paced));
+                if (count !== rmTraceShown) paintTrace(count);
+                const hopSpan = calmTrace ? 0.3 : rmTraceLines.length * 0.42;
+                traceEl.classList.toggle('hidden', monZoom || lapZoom || theme !== 'room');
+                if (theme !== 'room' || wallT > rmTraceT0 + hopSpan + 6.4) endTrace();
             }
             const showDesk = theme !== 'northPole';
             deskGroup.visible = showDesk;

@@ -30,7 +30,7 @@
     <main id="ui">
         <h1 id="site-name">alandeboer.computer</h1>
         <p class="sr-only">A tiny universe where Alan is always at his desk — eleven worlds to wander, from a neon room to a Christmas north pole to a beagle pack on the hunt. One house beagle named Clark.</p>
-        <div id="hint">drag to orbit &nbsp;·&nbsp; scroll to zoom &nbsp;·&nbsp; pet clark &nbsp;·&nbsp; click the monitor &nbsp;·&nbsp; click the guitar &nbsp;·&nbsp; click the window &nbsp;·&nbsp; click the lights</div>
+        <div id="hint">drag to orbit &nbsp;·&nbsp; scroll to zoom &nbsp;·&nbsp; pet clark &nbsp;·&nbsp; click the monitor &nbsp;·&nbsp; click the guitar &nbsp;·&nbsp; click the window &nbsp;·&nbsp; click the lights or the rack</div>
         <div id="controls">
             <div class="panel-title">lighting</div>
             <div class="ctrl-row">
@@ -84,8 +84,15 @@
             <button type="button" id="calm-btn" aria-pressed="false"><span class="dot" aria-hidden="true"></span>calm</button>
         </div>
         <div id="touch-hint" class="hidden" role="note" aria-label="How to look around">
-            <p id="touch-hint-copy">drag to look around<br>pinch to zoom<br>tap clark, the monitor, the guitar, the window, or the lights</p>
+            <p id="touch-hint-copy">drag to look around<br>pinch to zoom<br>tap clark, the monitor, the guitar, the window, the lights, or the rack</p>
             <button type="button" id="touch-hint-ok">got it</button>
+        </div>
+        <div id="trace" class="hidden" role="status" aria-live="polite">
+            <div id="trace-head">
+                <span>packet trace</span>
+                <button type="button" id="trace-close" aria-label="Close the trace">✕</button>
+            </div>
+            <div id="trace-body"></div>
         </div>
         <div id="mobile-bar" class="hidden">
             <input id="mobile-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="type a command…" aria-label="type a command…">

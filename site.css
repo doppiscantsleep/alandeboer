@@ -426,6 +426,62 @@
             outline-offset: 2px;
         }
 
+        /* Packet trace: a small terminal that appears when the rack is clicked. */
+        #trace {
+            position: absolute;
+            left: 50%;
+            bottom: 58px;
+            transform: translateX(-50%);
+            width: min(92vw, 440px);
+            max-height: 46vh;
+            display: flex;
+            flex-direction: column;
+            pointer-events: all;
+            z-index: 7;
+            padding: 12px 14px 13px;
+            background: rgba(7, 9, 16, 0.9);
+            border: 1px solid rgba(121, 192, 255, 0.28);
+            border-radius: 12px;
+            backdrop-filter: blur(14px) saturate(1.25);
+            -webkit-backdrop-filter: blur(14px) saturate(1.25);
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+        }
+        #trace.hidden { display: none; }
+        #trace-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            color: rgba(150, 190, 255, 0.75);
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 300;
+            font-size: 9px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+        #trace-close {
+            background: transparent;
+            border: 0;
+            color: rgba(190, 210, 245, 0.75);
+            font-family: 'Quicksand', sans-serif;
+            font-size: 14px;
+            line-height: 1;
+            padding: 2px 4px;
+            cursor: pointer;
+        }
+        #trace-close:hover { color: #fff; }
+        #trace-close:focus-visible {
+            outline: 2px solid rgba(200, 216, 255, 0.95);
+            outline-offset: 2px;
+        }
+        #trace-body {
+            overflow: auto;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12px;
+            line-height: 1.45;
+        }
+        #trace-body div { white-space: pre; }
+
         /* narrow desktops: the picker grid would overlap the centered
            site name, so the name joins the hint at the bottom */
         @media (max-width: 1500px) and (min-width: 961px) {
@@ -471,6 +527,12 @@
                 flex-direction: column-reverse;
             }
             #hint { display: none; }
+            #trace {
+                bottom: auto;
+                top: 42%;
+                transform: translate(-50%, -50%);
+                width: min(92vw, 360px);
+            }
             #mobile-bar {
                 left: 12px;
                 right: 12px;
