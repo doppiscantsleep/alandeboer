@@ -10494,6 +10494,18 @@
             if (!slug) return 'room';
             return HASH_TO_THEME[slug] || null;
         };
+        // The phone row scrolls. Keep the lit world in view after a tap,
+        // a shared link, or a turn from portrait to landscape.
+        const revealActiveWorld = (instant) => {
+            const nav = document.getElementById('worlds');
+            const active = nav.querySelector('.world.active');
+            if (!active || nav.scrollWidth <= nav.clientWidth + 8) return;
+            const left = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+            nav.scrollTo({
+                left: Math.max(0, left),
+                behavior: instant || prefersReducedMotion() ? 'auto' : 'smooth',
+            });
+        };
         const setTheme = (th, opts = {}) => {
             if (!WORLD_SLUG[th]) th = 'room';
             const fromHash = opts.fromHash === true;
@@ -10681,6 +10693,7 @@
                 w.classList.toggle('active', on);
                 w.setAttribute('aria-pressed', on ? 'true' : 'false');
             });
+            revealActiveWorld(false);
             document.getElementById('sound-btn').classList.remove('hidden');
             // the module interior is tight — keep the camera inside its hull
             controls.maxDistance = isSP ? 3.0 : isTillson ? 50 : (isRecall || isPasture) ? 42 : (isHunt || isBeach || isRiver || isVideo) ? 38 : 22;
@@ -12164,6 +12177,7 @@
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
             composer.setSize(window.innerWidth, window.innerHeight);
+            revealActiveWorld(true);
         });
 
         const clock = new THREE.Clock();
