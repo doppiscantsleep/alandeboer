@@ -15,7 +15,7 @@
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.35;
         document.body.appendChild(renderer.domElement);
-        renderer.domElement.setAttribute('aria-label', 'Interactive 3D scene. Drag to orbit, scroll to zoom, pet Clark, click the monitor, the guitar, the window, the lights, or the rack.');
+        renderer.domElement.setAttribute('aria-label', 'Interactive 3D scene. Drag to orbit, scroll to zoom, pet Clark, click his bed, click the monitor, the guitar, the window, the lights, or the rack.');
         const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
 
         // ── Bloom pipeline: bright/emissive surfaces radiate ──
@@ -910,6 +910,14 @@
         box(0.10, 0.07, 0.58, bedRimMat, BEDX + 0.26, 0.075, BEDZ);
         // Inner cushion (sunken middle)
         box(0.44, 0.025, 0.54, bedCushMat, BEDX, 0.065, BEDZ);
+        // One shared hit, since every world puts his bed on this same spot.
+        // The north pole walk ignores it — a click there is for jumping.
+        const bedHit = new THREE.Mesh(
+            new THREE.BoxGeometry(0.66, 0.22, 0.78),
+            new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false })
+        );
+        bedHit.position.set(BEDX, 0.09, BEDZ);
+        scene.add(bedHit);
 
         // Room-only furnishing helpers keep the shared desk and character intact.
         const rmCylinder = (rt,rb,h,mat,x,y,z,segments=24) => {
@@ -2604,7 +2612,7 @@
                     'links.txt': mkFile('github.com/doppiscantsleep\nalandeboer.computer'),
                     '.bashrc': mkFile('# nothing to see here\nalias ll="ls -la"\nalias clark="echo good boy"'),
                     worlds: mkDir({
-                        'room.world': mkFile('The Room — a night-lit desk, city lights through the window. A guitar by the chair. Click it and Clark comes to listen. Click the window and a storm crosses the city. A string of lights hangs across the room. Click it and the room shifts warm, cool, or out. A short rack stands in the corner. Click it and a packet crosses the room.'),
+                        'room.world': mkFile('The Room — a night-lit desk, city lights through the window. A guitar by the chair. Click it and Clark comes to listen. Click the window and a storm crosses the city. A string of lights hangs across the room. Click it and the room shifts warm, cool, or out. A short rack stands in the corner. Click it and a packet crosses the room. Click his bed and he curls up and dreams of the other worlds.'),
                         'forest.world': mkFile('The Woods — a campfire clearing, seasons turning through the pines.'),
                         'northpole.world': mkFile('North Pole — a Christmas snow walk. Arrows to move, space to jump.'),
                         'river.world': mkFile('The River — a dam, salmon running, anglers on the bank.'),
@@ -3164,7 +3172,7 @@
         const touchHintText = th => {
             if (th === 'northPole') return 'left and right to walk<br>jump to hop<br>the buttons sit along the bottom';
             if (th === 'pasture') return 'drag to look around<br>pinch to zoom<br>tap a horse, or the gate, and clark comes over';
-            if (th === 'room') return 'drag to look around<br>pinch to zoom<br>tap clark, the monitor, the guitar, the window, the lights, or the rack';
+            if (th === 'room') return 'drag to look around<br>pinch to zoom<br>tap clark, his bed, the monitor, the guitar, the window, the lights, or the rack';
             return 'drag to look around<br>pinch to zoom<br>tap clark, or anything with a little life in it';
         };
         const dismissTouchHint = () => {
@@ -10715,7 +10723,7 @@
             renderer.domElement.setAttribute('aria-label', isPasture
                 ? 'The pasture. Blade, Frank, Murray, and Tilly. Click a horse, or click the gate and Clark comes to the fence.'
                 : isRoom
-                ? 'Interactive 3D scene. Drag to orbit, scroll to zoom, pet Clark, click the monitor, the guitar, the window, the lights, or the rack.'
+                ? 'Interactive 3D scene. Drag to orbit, scroll to zoom, pet Clark, click his bed, click the monitor, the guitar, the window, the lights, or the rack.'
                 : 'Interactive 3D scene. Drag to orbit, scroll to zoom, pet Clark, click the monitor.');
             if (isNP) {
                 controls.enabled = false;
@@ -11280,6 +11288,24 @@
             o.start(st);
             o.stop(st + 3.7);
         };
+        // A quiet breath while Clark is curled up. Only if sound is already on.
+        const snore = () => {
+            if (!audioCtx) return;
+            const st = audioCtx.currentTime + 0.02;
+            const o = audioCtx.createOscillator();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(78, st);
+            o.frequency.linearRampToValueAtTime(128, st + 0.28);
+            o.frequency.linearRampToValueAtTime(64, st + 0.85);
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.0001, st);
+            g.gain.exponentialRampToValueAtTime(0.018, st + 0.16);
+            g.gain.exponentialRampToValueAtTime(0.0001, st + 0.95);
+            o.connect(g).connect(audioCtx.destination);
+            o.start(st);
+            o.stop(st + 1);
+            o.onended = () => { o.disconnect(); g.disconnect(); };
+        };
         // sleigh bells jingling somewhere near the workshop
         const bells = () => {
             if (!audioCtx) return;
@@ -11376,6 +11402,243 @@
             petStart = tn;
             petUntil = tn + 2.6;
             labelUntil = tn + 15;
+            // A pet wakes him. The dream can wait.
+            if (dogState.mode === 'inBed' || dogState.mode === 'goingToBed') {
+                dogState.mode = 'walking';
+                dogState.modeStart = tn;
+                dogState.walkUntil = tn + 24;
+            }
+        };
+
+        // While he sleeps, a thought of some other world floats up beside him.
+        const paintDream = (title, draw) => {
+            const cv = mkCanvas(400, 360);
+            const g = cv.getContext('2d');
+            const blob = (x, y, rx, ry, rot = 0) => {
+                g.beginPath();
+                g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+                g.fill();
+            };
+            g.fillStyle = 'rgba(28, 22, 16, 0.28)';
+            blob(208, 168, 146, 108);
+            blob(104, 268, 28, 20, 0.4);
+            blob(72, 312, 13, 11);
+            g.fillStyle = '#f4ead8';
+            blob(200, 156, 140, 100);
+            blob(88, 186, 50, 38);
+            blob(308, 178, 48, 36);
+            blob(200, 82, 64, 38);
+            blob(96, 258, 24, 16, 0.3);
+            blob(68, 304, 11, 9);
+            draw(g);
+            g.fillStyle = 'rgba(92, 112, 158, 0.92)';
+            g.textAlign = 'left';
+            g.font = '700 26px sans-serif';
+            g.fillText('z', 274, 92);
+            g.font = '700 18px sans-serif';
+            g.fillText('z', 296, 74);
+            g.font = '700 13px sans-serif';
+            g.fillText('z', 312, 60);
+            g.fillStyle = '#3c342c';
+            g.textAlign = 'center';
+            let size = 42;
+            g.font = `600 ${size}px sans-serif`;
+            while (size > 22 && g.measureText(title).width > 250) {
+                size -= 2;
+                g.font = `600 ${size}px sans-serif`;
+            }
+            g.fillText(title, 200, 232);
+            const tex = new THREE.CanvasTexture(cv);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return { tex, pixels: g.getImageData(0, 0, cv.width, cv.height) };
+        };
+        const dreamCards = [
+            ['room', 'the room', g => {
+                g.strokeStyle = '#ff4d9a';
+                g.lineWidth = 9;
+                g.beginPath();
+                g.arc(176, 124, 30, 0, Math.PI * 2);
+                g.stroke();
+                g.strokeStyle = '#3ad7ff';
+                g.beginPath();
+                g.arc(218, 124, 24, 0, Math.PI * 2);
+                g.stroke();
+            }],
+            ['forest', 'the woods', g => {
+                g.fillStyle = '#1e7a3a';
+                g.beginPath();
+                g.moveTo(200, 78);
+                g.lineTo(242, 138);
+                g.lineTo(158, 138);
+                g.fill();
+                g.beginPath();
+                g.moveTo(200, 108);
+                g.lineTo(256, 168);
+                g.lineTo(144, 168);
+                g.fill();
+                g.fillStyle = '#6b4428';
+                g.fillRect(190, 168, 20, 24);
+            }],
+            ['northPole', 'north pole', g => {
+                g.strokeStyle = '#2f6f9a';
+                g.lineWidth = 7;
+                g.lineCap = 'round';
+                g.beginPath();
+                for (let i = 0; i < 6; i++) {
+                    const a = i * Math.PI / 3 - Math.PI / 2;
+                    g.moveTo(200, 128);
+                    g.lineTo(200 + Math.cos(a) * 40, 128 + Math.sin(a) * 40);
+                }
+                g.stroke();
+                g.fillStyle = '#e2b43a';
+                g.beginPath();
+                g.arc(200, 128, 7, 0, Math.PI * 2);
+                g.fill();
+            }],
+            ['river', 'the river', g => {
+                g.strokeStyle = '#1d6e86';
+                g.lineWidth = 8;
+                g.lineCap = 'round';
+                [0, 18, 36].forEach(dy => {
+                    g.beginPath();
+                    g.moveTo(142, 112 + dy);
+                    g.bezierCurveTo(168, 94 + dy, 184, 132 + dy, 210, 112 + dy);
+                    g.bezierCurveTo(234, 96 + dy, 242, 132 + dy, 262, 114 + dy);
+                    g.stroke();
+                });
+            }],
+            ['apiary', 'the apiary', g => {
+                g.fillStyle = '#e2a122';
+                g.strokeStyle = '#8a5a10';
+                g.lineWidth = 5;
+                g.beginPath();
+                for (let i = 0; i < 6; i++) {
+                    const a = Math.PI / 6 + i * Math.PI / 3;
+                    const x = 186 + Math.cos(a) * 32;
+                    const y = 128 + Math.sin(a) * 32;
+                    if (i) g.lineTo(x, y);
+                    else g.moveTo(x, y);
+                }
+                g.closePath();
+                g.fill();
+                g.stroke();
+                g.fillStyle = '#2a241c';
+                g.fillRect(220, 118, 26, 9);
+                g.fillRect(220, 132, 26, 9);
+                g.beginPath();
+                g.ellipse(232, 108, 10, 5, -0.5, 0, Math.PI * 2);
+                g.fill();
+            }],
+            ['tavern', 'the tavern', g => {
+                g.fillStyle = '#c46a32';
+                g.fillRect(162, 104, 48, 58);
+                g.fillStyle = '#f3e2c4';
+                g.fillRect(168, 98, 36, 12);
+                g.strokeStyle = '#c46a32';
+                g.lineWidth = 7;
+                g.beginPath();
+                g.arc(214, 128, 14, -1.15, 1.15);
+                g.stroke();
+            }],
+            ['video', 'video store', g => {
+                g.fillStyle = '#1a1c22';
+                g.fillRect(146, 104, 108, 58);
+                g.fillStyle = '#f4e27a';
+                g.fillRect(168, 114, 64, 30);
+                g.fillStyle = '#ececf2';
+                g.beginPath();
+                g.arc(164, 132, 8, 0, Math.PI * 2);
+                g.arc(236, 132, 8, 0, Math.PI * 2);
+                g.fill();
+            }],
+            ['tillson', 'tillson st', g => {
+                g.fillStyle = '#e06a18';
+                g.beginPath();
+                g.arc(200, 136, 36, 0, Math.PI * 2);
+                g.fill();
+                g.strokeStyle = '#9a4010';
+                g.lineWidth = 4;
+                g.beginPath();
+                g.moveTo(200, 102);
+                g.lineTo(200, 170);
+                g.moveTo(180, 108);
+                g.quadraticCurveTo(186, 136, 180, 164);
+                g.moveTo(220, 108);
+                g.quadraticCurveTo(214, 136, 220, 164);
+                g.stroke();
+                g.fillStyle = '#2f6a32';
+                g.fillRect(192, 88, 16, 18);
+            }],
+            ['recall', 'total recall', g => {
+                g.fillStyle = '#d24a32';
+                g.beginPath();
+                g.arc(200, 130, 38, 0, Math.PI * 2);
+                g.fill();
+                g.fillStyle = '#8e2e22';
+                g.beginPath();
+                g.ellipse(188, 118, 18, 9, -0.4, 0, Math.PI * 2);
+                g.fill();
+                g.fillStyle = '#f0d2a8';
+                g.beginPath();
+                g.arc(218, 112, 5, 0, Math.PI * 2);
+                g.fill();
+            }],
+            ['hunt', 'the hunt', g => {
+                g.fillStyle = '#f4f1ea';
+                g.fillRect(176, 78, 16, 46);
+                g.fillRect(206, 78, 16, 46);
+                g.fillStyle = '#f4b4c4';
+                g.fillRect(180, 112, 8, 24);
+                g.fillRect(210, 112, 8, 24);
+                g.fillStyle = '#f4f1ea';
+                g.beginPath();
+                g.arc(200, 146, 22, 0, Math.PI * 2);
+                g.fill();
+                g.fillStyle = '#2a241c';
+                g.beginPath();
+                g.arc(192, 144, 3, 0, Math.PI * 2);
+                g.arc(208, 144, 3, 0, Math.PI * 2);
+                g.fill();
+            }],
+            ['pasture', 'the pasture', g => {
+                g.fillStyle = '#6a3d22';
+                g.beginPath();
+                g.ellipse(178, 140, 40, 18, 0, 0, Math.PI * 2);
+                g.fill();
+                g.fillRect(200, 114, 14, 30);
+                g.beginPath();
+                g.ellipse(222, 110, 18, 11, 0.2, 0, Math.PI * 2);
+                g.fill();
+                g.fillRect(232, 106, 18, 7);
+                [146, 162, 186, 202].forEach(x => g.fillRect(x, 150, 7, 26));
+                g.fillStyle = '#2c1810';
+                g.fillRect(204, 96, 8, 22);
+            }],
+        ];
+        const dreamPainted = dreamCards.map((card, i) => paintDream(card[1], dreamCards[i][2]));
+        const dreamTextures = dreamPainted.map(p => p.tex);
+        const dreamPixels = dreamPainted.map(p => p.pixels);
+        const dreamThemes = dreamCards.map(card => card[0]);
+        const dreamSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: dreamTextures[0], transparent: true, opacity: 0, depthWrite: false, fog: false,
+        }));
+        dreamSprite.center.set(0.17, 0.12);
+        dreamSprite.visible = false;
+        dreamSprite.renderOrder = 4;
+        scene.add(dreamSprite);
+        const dreamRight = new THREE.Vector3();
+        let dreamCursor = -1;
+        let dreamShown = 0;
+        let dreamUntil = 0;
+        let dreamOpacity = 0;
+        let clarkSnoreAt = 0;
+        const nextDreamIndex = () => {
+            const start = dreamCursor < 0 ? (Math.random() * dreamThemes.length) | 0 : dreamCursor;
+            for (let i = 1; i <= dreamThemes.length; i++) {
+                const idx = (start + i) % dreamThemes.length;
+                if (dreamThemes[idx] !== theme) return idx;
+            }
+            return (start + 1) % dreamThemes.length;
         };
 
         // Lamp click toggles it, remembering the last brightness
@@ -11420,6 +11683,7 @@
                 meshes, theme: opts.theme || 'global', onClick: opts.onClick,
                 radius: Math.max(0.14, sphere.radius),
                 followObj: opts.followObj || roots[0],
+                when: opts.when || null,
             };
             interactRecords.push(rec);
             meshes.forEach(m => interactMeshMap.set(m, rec));
@@ -11438,9 +11702,24 @@
             raycaster.setFromCamera(pointerV, camera);
             const candidates = [];
             for (const rec of interactRecords) {
+                if (rec.when && !rec.when()) continue;
                 if (rec.theme === 'global' || rec.theme === theme) candidates.push(...rec.meshes);
             }
             const hits = raycaster.intersectObjects(candidates, false);
+            // The dream is a picture, not a button. Opaque parts of it sit in
+            // front of whatever is behind, so a click there doesn't fall through.
+            if (dreamSprite.visible && dreamOpacity > 0.35 && dreamPixels[dreamShown]) {
+                const bubbleHits = raycaster.intersectObject(dreamSprite, false);
+                if (bubbleHits.length && (!hits.length || bubbleHits[0].distance < hits[0].distance)) {
+                    const uv = bubbleHits[0].uv;
+                    const img = dreamPixels[dreamShown];
+                    if (uv && img) {
+                        const x = Math.min(img.width - 1, Math.max(0, (uv.x * img.width) | 0));
+                        const y = Math.min(img.height - 1, Math.max(0, ((1 - uv.y) * img.height) | 0));
+                        if (img.data[(y * img.width + x) * 4 + 3] > 48) return null;
+                    }
+                }
+            }
             return hits.length ? { rec: interactMeshMap.get(hits[0].object), point: hits[0].point } : null;
         };
         renderer.domElement.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; });
@@ -11498,6 +11777,13 @@
             },
         });
         // Fetch: throw Clark's ball and he'll chase it down and bring it back
+        let fetchToss = 0;
+        const settleFetchBall = () => {
+            fetchToss++;
+            fetchBall.position.set(fetchHome[0], ballRestY, fetchHome[1]);
+            fetchBall.rotation.set(0, 0, 0);
+            fetchBall.visible = true;
+        };
         const triggerFetch = () => {
             if (dogState.mode === 'fetching') return;   // already on it
             const ang = Math.random() * Math.PI * 2;
@@ -11511,8 +11797,10 @@
             const start = clock.getElapsedTime();
             const from = fetchBall.position.clone();
             const to = new THREE.Vector3(tx, from.y, tz);
+            const toss = ++fetchToss;
             fetchBall.visible = true;
             addEffect(t2 => {
+                if (toss !== fetchToss) return false;
                 const el = t2 - start, dur = 0.6, k = Math.min(1, el / dur);
                 fetchBall.position.lerpVectors(from, to, k);
                 fetchBall.position.y = from.y + Math.sin(k * Math.PI) * 0.9;
@@ -11522,6 +11810,25 @@
             });
         };
         addInteract(fetchBall, { theme: 'global', onClick: triggerFetch });
+        // Click the cushion and he comes back to it. Click again, once he's
+        // curled up, and he gets up. A pet does that too.
+        const tuckClark = () => {
+            const ds = dogState;
+            const tn = clock.getElapsedTime();
+            if (ds.mode === 'inBed') {
+                ds.mode = 'walking';
+                ds.modeStart = tn;
+                ds.walkUntil = tn + 24;
+                return;
+            }
+            if (ds.mode === 'goingToBed') return;
+            if (ds.mode === 'fetching') settleFetchBall();
+            ds.listenPhase = null;
+            ds.fetchPhase = null;
+            ds.mode = 'goingToBed';
+            ds.modeStart = tn;
+        };
+        addInteract(bedHit, { theme: 'global', when: () => theme !== 'northPole', onClick: tuckClark });
 
         // ── ROOM ──
         addInteract(lampShade, { theme: 'room', onClick: toggleLamp });
@@ -12094,11 +12401,7 @@
             theme: 'pasture',
             onClick: () => {
                 const tn = clock.getElapsedTime();
-                if (dogState.mode === 'fetching') {
-                    fetchBall.position.set(fetchHome[0], ballRestY, fetchHome[1]);
-                    fetchBall.rotation.set(0, 0, 0);
-                    fetchBall.visible = true;
-                }
+                if (dogState.mode === 'fetching') settleFetchBall();
                 dogState.mode = 'greeting';
                 dogState.greetPhase = 'toGate';
                 dogState.modeStart = tn;
@@ -12225,6 +12528,7 @@
                     ds.bedUntil = t + 28 + Math.random() * 18;
                     ds.pos[0] = BEDX; ds.pos[1] = BEDZ;
                     ds.facing = Math.PI * 0.6;
+                    clarkSnoreAt = t + 1.6;
                     moveTarget = null;
                 }
             } else if (ds.mode === 'inBed') {
@@ -12471,6 +12775,10 @@
                 earL.rotation.x += (0 - earL.rotation.x) * tuckK;
                 earR.rotation.x += (0 - earR.rotation.x) * tuckK;
                 dogBody.scale.y = 1 + Math.sin(t * 2.1) * 0.035;
+                if (theme !== 'northPole' && soundOn && audioCtx && t > clarkSnoreAt) {
+                    clarkSnoreAt = t + 4.6;
+                    snore();
+                }
             } else if (ds.mode === 'greeting') {
                 // At the gate, looking up at whoever came over, tail going
                 const setK = Math.min(1, dt * 5);
@@ -12539,6 +12847,34 @@
                 clarkTag.material.opacity = Math.min(1, remain / 2.5);
             } else if (clarkTag.visible) {
                 clarkTag.visible = false;
+            }
+
+            // Asleep, and not being fussed over: a dream of somewhere else.
+            const dreaming = ds.mode === 'inBed' && theme !== 'northPole' && t >= petUntil;
+            if (dreaming) {
+                if (dreamCursor < 0 || t >= dreamUntil) {
+                    dreamCursor = nextDreamIndex();
+                    dreamShown = dreamCursor;
+                    dreamSprite.material.map = dreamTextures[dreamCursor];
+                    dreamUntil = t + 5.6;
+                }
+                dreamOpacity += (1 - dreamOpacity) * Math.min(1, dt * 2.2);
+                const bob = Math.sin(t * 1.25) * 0.018;
+                const e = camera.matrixWorld.elements;
+                dreamRight.set(e[0], e[1], e[2]);
+                dreamSprite.position.set(dogGroup.position.x, dogGroup.position.y + 0.26 + bob, dogGroup.position.z);
+                dreamSprite.position.addScaledVector(dreamRight, 0.05);
+                const dist = Math.max(1, camera.position.distanceTo(dogGroup.position));
+                const dreamH = THREE.MathUtils.clamp(dist * 0.145, 0.85, 2.4);
+                dreamSprite.scale.set(dreamH * (400 / 360), dreamH, 1);
+                dreamSprite.visible = true;
+                dreamSprite.material.opacity = dreamOpacity;
+            } else {
+                dreamCursor = -1;
+                dreamUntil = 0;
+                dreamOpacity += (0 - dreamOpacity) * Math.min(1, dt * 3.2);
+                dreamSprite.material.opacity = Math.max(0, dreamOpacity);
+                dreamSprite.visible = dreamOpacity > 0.03;
             }
 
             // Zero-g: dog floats and gently tumbles in spaceship
