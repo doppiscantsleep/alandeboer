@@ -218,6 +218,7 @@
         .world[data-world="recall"]    { --wc: #ff5a3c; }
         .world[data-world="hunt"]      { --wc: #e8a02a; }
         .world[data-world="pasture"]   { --wc: #d6b44a; }
+        .world[data-world="shop"]      { --wc: #e08a3a; }
         .world[data-world="beach"]     { --wc: #2ec8b8; }
 
         .ctrl-sep {
