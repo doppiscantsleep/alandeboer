@@ -64,6 +64,9 @@
         const pastureGroup = new THREE.Group();
         pastureGroup.visible = false;
         scene.add(pastureGroup);
+        const shopGroup = new THREE.Group();
+        shopGroup.visible = false;
+        scene.add(shopGroup);
         const beachGroup = new THREE.Group();
         beachGroup.visible = false;
         scene.add(beachGroup);
@@ -2623,10 +2626,11 @@
                         'recall.world': mkFile('Total Recall — a Mars colony pod, a Rekall chair, a reactor on the horizon.'),
                         'hunt.world': mkFile('The Hunt — a pack of beagles working a rabbit trail through the Michigan woods.'),
                         'pasture.world': mkFile('The Pasture — Blade, Frank, Murray, and Tilly. Click the gate and Clark comes to the fence.'),
+                        'shop.world': mkFile('The Shop — a December bench of used gear. Click a pedal for the price. Click the amp and Clark looks over.'),
                     }),
                     projects: mkDir({
                         'alandeboer.computer': mkDir({
-                            'README.md': mkFile('A single-file three.js site with 11 worlds and a beagle named Clark.\nBuilt in the browser, no build step, no backend.'),
+                            'README.md': mkFile('A single-file three.js site with 12 worlds and a beagle named Clark.\nBuilt in the browser, no build step, no backend.'),
                         }),
                     }),
                 }),
@@ -2662,6 +2666,7 @@
             hunt: 'hunt', beagles: 'hunt', rabbits: 'hunt', pack: 'hunt', chase: 'hunt',
             pasture: 'pasture', paddock: 'pasture', horses: 'pasture',
             blade: 'pasture', frank: 'pasture', murray: 'pasture', tilly: 'pasture',
+            shop: 'shop', gear: 'shop', used: 'shop', pedals: 'shop',
         };
         const manPages = {
             ls: 'list directory contents', cd: 'change the working directory',
@@ -2704,7 +2709,7 @@
                     break;
                 case 'worlds':
                     termEcho('room · forest · northpole · river · apiary', '#79c0ff');
-                    termEcho('tavern · video · tillson · recall · hunt · pasture', '#79c0ff');
+                    termEcho('tavern · video · tillson · recall · hunt · pasture · shop', '#79c0ff');
                     termEcho('switch with: theme <name>', '#5a6373');
                     break;
                 case 'theme': {
@@ -3172,6 +3177,7 @@
         const touchHintText = th => {
             if (th === 'northPole') return 'left and right to walk<br>jump to hop<br>the buttons sit along the bottom';
             if (th === 'pasture') return 'drag to look around<br>pinch to zoom<br>tap a horse, or the gate, and clark comes over';
+            if (th === 'shop') return 'drag to look around<br>pinch to zoom<br>tap a pedal for the price, or tap the amp';
             if (th === 'room') return 'drag to look around<br>pinch to zoom<br>tap clark, his bed, the monitor, the guitar, the window, the lights, or the rack';
             return 'drag to look around<br>pinch to zoom<br>tap clark, or anything with a little life in it';
         };
@@ -10358,6 +10364,436 @@
         const psSkyAft = new THREE.Color(0xf2d2a6);
         const psSky = new THREE.Color();
 
+        addTarget = shopGroup;
+
+        // ═══════════════════════════════
+        //  THE SHOP — a December bench of used gear.
+        //  Amps against the back wall, snow past the window.
+        //  Click a pedal and the card flips to the next one.
+        //  Click the amp and Clark looks over.
+        // ═══════════════════════════════
+
+        const shopFloorMat = new THREE.MeshStandardMaterial({
+            map: asTex(planks.map, 4, 4),
+            bumpMap: asTex(planks.bump, 4, 4, false), bumpScale: 0.55,
+            roughnessMap: asTex(planks.rough, 4, 4, false), roughness: 0.86,
+        });
+        const shopFloor = new THREE.Mesh(new THREE.PlaneGeometry(16.4, 14.8), shopFloorMat);
+        shopFloor.rotation.x = -Math.PI / 2;
+        shopFloor.position.set(0, 0, -3.1);
+        shopFloor.receiveShadow = true;
+        shopGroup.add(shopFloor);
+
+        const shopPlaster = plasterTex('#5c534a', '#675e54', '#4a433c');
+        const shopWallMat = new THREE.MeshStandardMaterial({
+            map: asTex(shopPlaster.map, 2.2, 1.4),
+            bumpMap: asTex(shopPlaster.bump, 2.2, 1.4, false), bumpScale: 0.02,
+            roughness: 0.94,
+        });
+        const shopTrim = lm(0x2c261f, 0, 0, 0.8);
+        const shopTolex = lm(0x1c1e22, 0, 0, 0.72, 0.08);
+        const shopGrilleMat = lm(0x4a342c, 0, 0, 0.96);
+        const shopWall = (w, h, d, x, y, z) => box(w, h, d, shopWallMat, x, y, z);
+        // Back wall, with a window left open for the snow.
+        shopWall(6.25, 3.6, 0.16, -4.48, 1.8, -9.22);
+        shopWall(6.25, 3.6, 0.16, 4.48, 1.8, -9.22);
+        shopWall(2.7, 1.22, 0.16, 0, 0.61, -9.22);
+        shopWall(2.7, 1.12, 0.16, 0, 3.04, -9.22);
+        shopWall(0.16, 3.6, 10.4, -7.6, 1.8, -4.05);
+        shopWall(0.16, 3.6, 10.4, 7.6, 1.8, -4.05);
+        box(15.2, 0.1, 0.14, shopTrim, 0, 0.05, -9.12);
+        box(0.1, 0.1, 10.2, shopTrim, -7.5, 0.05, -4.05);
+        box(0.1, 0.1, 10.2, shopTrim, 7.5, 0.05, -4.05);
+        for (let i = 0; i < 4; i++) box(15.2, 0.1, 0.14, shopTrim, 0, 3.42, -1.4 - i * 2.15);
+
+        const shopFrame = lm(0x3a3028, 0, 0, 0.7);
+        box(2.86, 0.06, 0.08, shopFrame, 0, 1.22, -9.08);
+        box(2.86, 0.06, 0.08, shopFrame, 0, 2.48, -9.08);
+        box(0.06, 1.32, 0.08, shopFrame, -1.4, 1.85, -9.08);
+        box(0.06, 1.32, 0.08, shopFrame, 1.4, 1.85, -9.08);
+        const shopGlassMat = new THREE.MeshStandardMaterial({
+            color: 0xb7c8d4, emissive: 0x1a3058, emissiveIntensity: 0.55,
+            roughness: 0.08, metalness: 0.12, transparent: true, opacity: 0.28,
+        });
+        const shopGlass = new THREE.Mesh(new THREE.PlaneGeometry(2.62, 1.16), shopGlassMat);
+        shopGlass.position.set(0, 1.85, -9.06);
+        shopGroup.add(shopGlass);
+        const shopOutside = new THREE.Mesh(
+            new THREE.PlaneGeometry(14, 7),
+            new THREE.MeshBasicMaterial({ color: 0x10182c, fog: false })
+        );
+        shopOutside.position.set(0, 2.3, -12.2);
+        shopGroup.add(shopOutside);
+        box(2.5, 0.045, 0.22, lm(0xf3f7fb, 0, 0, 0.92), 0, 1.27, -9.42);
+
+        const flakeCv = mkCanvas(128, 128);
+        {
+            const g = flakeCv.getContext('2d');
+            g.strokeStyle = 'rgba(255,255,255,0.92)';
+            g.lineWidth = 3;
+            g.lineCap = 'round';
+            for (let i = 0; i < 6; i++) {
+                const a = i * Math.PI / 3;
+                g.beginPath();
+                g.moveTo(64, 64);
+                g.lineTo(64 + Math.cos(a) * 48, 64 + Math.sin(a) * 48);
+                g.stroke();
+                const bx = 64 + Math.cos(a) * 28, by = 64 + Math.sin(a) * 28;
+                g.beginPath();
+                g.moveTo(bx, by);
+                g.lineTo(bx + Math.cos(a + 0.7) * 14, by + Math.sin(a + 0.7) * 14);
+                g.moveTo(bx, by);
+                g.lineTo(bx + Math.cos(a - 0.7) * 14, by + Math.sin(a - 0.7) * 14);
+                g.stroke();
+            }
+        }
+        const shopFlake = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.28, 0.28),
+            new THREE.MeshBasicMaterial({ map: asTex(flakeCv), transparent: true, depthWrite: false, fog: false })
+        );
+        shopFlake.position.set(-0.72, 2.05, -9.02);
+        shopGroup.add(shopFlake);
+
+        const SHOP_SNOW = 90;
+        const shopSnowGeo = new THREE.BufferGeometry();
+        const shopSnowPos = new Float32Array(SHOP_SNOW * 3);
+        const shopSnowSeed = new Float32Array(SHOP_SNOW);
+        for (let i = 0; i < SHOP_SNOW; i++) {
+            shopSnowPos[i * 3] = -1.15 + Math.random() * 2.3;
+            shopSnowPos[i * 3 + 1] = 1.32 + Math.random() * 1.15;
+            shopSnowPos[i * 3 + 2] = -11.4 + Math.random() * 2.1;
+            shopSnowSeed[i] = Math.random() * Math.PI * 2;
+        }
+        shopSnowGeo.setAttribute('position', new THREE.BufferAttribute(shopSnowPos, 3));
+        const shopSnow = new THREE.Points(shopSnowGeo, new THREE.PointsMaterial({
+            color: 0xf7fbff, size: 0.05, transparent: true, opacity: 0.92,
+            depthWrite: false, sizeAttenuation: true, fog: false,
+        }));
+        shopGroup.add(shopSnow);
+
+        const shopNeonCv = mkCanvas(768, 320);
+        {
+            const g = shopNeonCv.getContext('2d');
+            g.fillStyle = '#140e0a';
+            g.fillRect(0, 0, 768, 320);
+            g.strokeStyle = '#ff9a4a';
+            g.lineWidth = 10;
+            g.strokeRect(18, 18, 732, 284);
+            g.fillStyle = '#ffb067';
+            g.textAlign = 'center';
+            g.font = 'bold 92px sans-serif';
+            g.fillText('USED GEAR', 384, 168);
+            g.font = '36px sans-serif';
+            g.fillStyle = '#ffd7a8';
+            g.fillText('cash  ·  trade', 384, 236);
+        }
+        const shopNeonMat = new THREE.MeshStandardMaterial({
+            map: asTex(shopNeonCv), emissive: 0xff8a3a, emissiveMap: asTex(shopNeonCv),
+            emissiveIntensity: 1.35, roughness: 0.45,
+        });
+        const shopNeon = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 0.98), shopNeonMat);
+        shopNeon.position.set(0, 3.02, -9.06);
+        shopGroup.add(shopNeon);
+        const shopNeonLight = new THREE.PointLight(0xff8a3a, 0, 6.5, 2);
+        shopNeonLight.position.set(0, 2.7, -7.6);
+        shopGroup.add(shopNeonLight);
+        let shopNeonDip = 1;
+
+        const shopHoursCv = mkCanvas(512, 300);
+        {
+            const g = shopHoursCv.getContext('2d');
+            g.fillStyle = '#243028';
+            g.fillRect(0, 0, 512, 300);
+            g.strokeStyle = '#d9c89a';
+            g.lineWidth = 12;
+            g.strokeRect(14, 14, 484, 272);
+            g.fillStyle = '#f0ead4';
+            g.textAlign = 'center';
+            g.font = 'bold 52px sans-serif';
+            g.fillText('TUE – SAT', 256, 88);
+            g.font = '36px sans-serif';
+            g.fillText('noon to seven', 256, 158);
+            g.font = '26px sans-serif';
+            g.fillText('sunday, by the amp', 256, 220);
+        }
+        const shopHours = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.15, 0.67),
+            new THREE.MeshStandardMaterial({ map: asTex(shopHoursCv), roughness: 0.9 })
+        );
+        shopHours.position.set(0, 0.68, -9.06);
+        shopGroup.add(shopHours);
+
+        // A row of combos. The middle one is the one Clark can hear.
+        const shopAmpPart = (parent, w, h, d, mat, x, y, z) => {
+            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            m.position.set(x, y, z);
+            m.castShadow = m.receiveShadow = true;
+            parent.add(m);
+            return m;
+        };
+        const shopStack = new THREE.Group();
+        shopStack.position.set(-5.55, 0, -6.55);
+        shopStack.rotation.y = 0.22;
+        shopStack.scale.setScalar(1.55);
+        shopGroup.add(shopStack);
+        shopAmpPart(shopStack, 0.7, 0.62, 0.48, shopTolex, 0, 0.31, 0);
+        shopAmpPart(shopStack, 0.58, 0.46, 0.02, shopGrilleMat, 0, 0.32, 0.24);
+        shopAmpPart(shopStack, 0.66, 0.22, 0.36, shopTolex, 0, 0.74, -0.02);
+        for (let k = 0; k < 4; k++) {
+            const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.016, 10), lm(0xc8b48a, 0, 0, 0.4, 0.45));
+            knob.rotation.x = Math.PI / 2;
+            knob.position.set(-0.18 + k * 0.12, 0.74, 0.17);
+            shopStack.add(knob);
+        }
+
+        const shopAmp = new THREE.Group();
+        shopAmp.position.set(-2.05, 0, -5.35);
+        shopAmp.rotation.y = 0.28;
+        shopAmp.scale.setScalar(1.65);
+        shopGroup.add(shopAmp);
+        const shopAmpAt = [shopAmp.position.x, shopAmp.position.z];
+        shopAmpPart(shopAmp, 0.64, 0.58, 0.4, shopTolex, 0, 0.32, 0);
+        const shopGrille = shopAmpPart(shopAmp, 0.5, 0.42, 0.02, shopGrilleMat, 0, 0.34, 0.2);
+        for (let i = 0; i < 6; i++) shopAmpPart(shopAmp, 0.46, 0.008, 0.012, lm(0x241810), 0, 0.18 + i * 0.064, 0.214);
+        const shopJewelMat = new THREE.MeshStandardMaterial({
+            color: 0x3a1408, emissive: 0xff6a2a, emissiveIntensity: 0.9, roughness: 0.28,
+        });
+        const shopJewel = new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 8), shopJewelMat);
+        shopJewel.position.set(0.24, 0.56, 0.2);
+        shopAmp.add(shopJewel);
+        const shopHandle = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.01, 6, 14, Math.PI), lm(0xc6b48a, 0, 0, 0.35, 0.6));
+        shopHandle.rotation.z = Math.PI;
+        shopHandle.position.set(0, 0.6, 0.16);
+        shopAmp.add(shopHandle);
+        for (let k = 0; k < 3; k++) {
+            const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.022, 0.018, 10), lm(0x111214, 0, 0, 0.4, 0.35));
+            knob.position.set(-0.16 + k * 0.1, 0.62, 0.08);
+            shopAmp.add(knob);
+        }
+        const shopAmpHit = new THREE.Mesh(
+            new THREE.BoxGeometry(0.95, 0.9, 0.7),
+            new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false })
+        );
+        shopAmpHit.position.set(0, 0.4, 0);
+        shopAmpHit.castShadow = shopAmpHit.receiveShadow = false;
+        shopAmp.add(shopAmpHit);
+        let shopThumpUntil = -10;
+        let shopGlanceUntil = 0;
+
+        const shopLittle = new THREE.Group();
+        shopLittle.position.set(-2.15, 0, -6.45);
+        shopLittle.rotation.y = -0.15;
+        shopLittle.scale.setScalar(1.7);
+        shopGroup.add(shopLittle);
+        shopAmpPart(shopLittle, 0.42, 0.36, 0.28, lm(0x6a3a28, 0, 0, 0.7), 0, 0.2, 0);
+        shopAmpPart(shopLittle, 0.3, 0.24, 0.016, shopGrilleMat, 0, 0.2, 0.145);
+        const littleJewel = new THREE.Mesh(
+            new THREE.SphereGeometry(0.012, 8, 6),
+            new THREE.MeshStandardMaterial({ color: 0x102010, emissive: 0x7dff9a, emissiveIntensity: 1.4, roughness: 0.3 })
+        );
+        littleJewel.position.set(0.14, 0.34, 0.14);
+        shopLittle.add(littleJewel);
+
+        const shopCable = lm(0x222428, 0, 0, 0.65);
+        const shopTube = points => {
+            const mesh = new THREE.Mesh(
+                new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p))), 16, 0.012, 5, false),
+                shopCable
+            );
+            mesh.castShadow = true;
+            shopGroup.add(mesh);
+            return mesh;
+        };
+        shopTube([[-2.05, 0.02, -4.9], [-2.2, 0.02, -4.35], [-2.55, 0.02, -3.9]]);
+        box(0.42, 0.035, 0.09, lm(0x2a2c30, 0, 0, 0.45, 0.35), -2.55, 0.02, -3.85);
+        for (let i = 0; i < 4; i++) {
+            const socket = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.012, 0.03), lm(0x111214, 0, 0, 0.4, 0.2));
+            socket.position.set(-2.68 + i * 0.09, 0.04, -3.85);
+            shopGroup.add(socket);
+        }
+
+        // The bench the pedals live on. The card is the price.
+        const shopWood = new THREE.MeshStandardMaterial({
+            map: asTex(shelfWood.map, 1.2, 0.8),
+            bumpMap: asTex(shelfWood.bump, 1.2, 0.8, false), bumpScale: 0.3,
+            roughness: 0.74,
+        });
+        const shopBench = new THREE.Group();
+        shopBench.position.set(2.85, 0, -3.45);
+        shopBench.rotation.y = -0.42;
+        shopGroup.add(shopBench);
+        const benchBox = (w, h, d, mat, x, y, z) => {
+            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            m.position.set(x, y, z);
+            m.castShadow = m.receiveShadow = true;
+            shopBench.add(m);
+            return m;
+        };
+        for (const x of [-0.58, 0.58]) for (const z of [-0.28, 0.28]) benchBox(0.06, 0.74, 0.06, shopWood, x, 0.37, z);
+        benchBox(1.4, 0.06, 0.72, shopWood, 0, 0.76, 0);
+        const SHOP_LISTINGS = [
+            { name: 'orange distortion', price: '$45', note: 'works. a little noisy.', freq: 92 },
+            { name: 'scratchy wah', price: '$60', note: 'the sweep still sweeps.', freq: 140 },
+            { name: 'honest tuner', price: '$35', note: 'stays put, mostly.', freq: 196 },
+            { name: 'small chorus', price: '$80', note: 'seasick, in a good way.', freq: 165 },
+            { name: 'loud fuzz', price: '$90', note: 'bring cash, or a trade.', freq: 73 },
+        ];
+        let shopListing = 0;
+        const shopCardCv = mkCanvas(512, 680);
+        const shopCardCtx = shopCardCv.getContext('2d');
+        const shopCardTex = asTex(shopCardCv);
+        const paintShopCard = () => {
+            const item = SHOP_LISTINGS[shopListing];
+            const g = shopCardCtx;
+            g.fillStyle = '#f4e7c8';
+            g.fillRect(0, 0, 512, 680);
+            g.strokeStyle = '#8a5a30';
+            g.lineWidth = 18;
+            g.strokeRect(14, 14, 484, 652);
+            g.fillStyle = '#7a5330';
+            g.textAlign = 'center';
+            g.font = '28px sans-serif';
+            g.fillText('DECEMBER BENCH', 256, 80);
+            g.fillStyle = '#8a5a30';
+            g.fillRect(70, 108, 372, 3);
+            g.fillStyle = '#2a1c10';
+            let size = 42;
+            g.font = `bold ${size}px sans-serif`;
+            while (size > 24 && g.measureText(item.name).width > 420) {
+                size -= 2;
+                g.font = `bold ${size}px sans-serif`;
+            }
+            g.fillText(item.name, 256, 210);
+            g.font = 'bold 72px sans-serif';
+            g.fillText(item.price, 256, 340);
+            g.font = '26px sans-serif';
+            g.fillStyle = '#5c4630';
+            const note = item.note;
+            g.fillText(note, 256, 470);
+            g.font = '24px sans-serif';
+            g.fillStyle = '#8a5a30';
+            g.fillText(`${shopListing + 1}  of  ${SHOP_LISTINGS.length}`, 256, 590);
+            shopCardTex.needsUpdate = true;
+        };
+        paintShopCard();
+        const shopCard = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.5, 0.66),
+            new THREE.MeshStandardMaterial({ map: shopCardTex, roughness: 0.9, side: THREE.DoubleSide })
+        );
+        shopCard.position.set(0, 1.12, -0.18);
+        shopCard.castShadow = true;
+        shopBench.add(shopCard);
+        const shopLeds = [];
+        const pedalColors = [0xe07028, 0xc43c3c, 0x3d8a62, 0x3a6ec4, 0x7a4aa8];
+        pedalColors.forEach((hex, i) => {
+            const p = new THREE.Group();
+            p.position.set(-0.46 + i * 0.23, 0.83, 0.12);
+            p.rotation.y = (i - 2) * 0.06;
+            shopBench.add(p);
+            const body = new THREE.Mesh(new RoundedBoxGeometry(0.16, 0.07, 0.24, 2, 0.012), lm(hex, 0, 0, 0.42, 0.18));
+            body.castShadow = body.receiveShadow = true;
+            p.add(body);
+            for (let k = 0; k < 3; k++) {
+                const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.017, 0.018, 8), lm(0x16171a, 0, 0, 0.4, 0.3));
+                knob.position.set(-0.04 + k * 0.04, 0.044, -0.05);
+                p.add(knob);
+            }
+            const ledMat = new THREE.MeshStandardMaterial({
+                color: 0x140802, emissive: 0xffc27a, emissiveIntensity: i === 0 ? 2.1 : 0.12, roughness: 0.3,
+            });
+            const led = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 6), ledMat);
+            led.position.set(0, 0.04, 0.02);
+            p.add(led);
+            shopLeds.push(ledMat);
+            const sw = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.012, 10), lm(0xe8e4dc, 0, 0, 0.32, 0.25));
+            sw.position.set(0, 0.042, 0.07);
+            p.add(sw);
+        });
+        const shopTagCv = mkCanvas(640, 128);
+        const shopTagCtx = shopTagCv.getContext('2d');
+        const shopTagTex = new THREE.CanvasTexture(shopTagCv);
+        shopTagTex.colorSpace = THREE.SRGBColorSpace;
+        const shopTag = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: shopTagTex, transparent: true, opacity: 0, depthWrite: false,
+        }));
+        shopTag.position.set(0.15, 1.95, 0.35);
+        shopTag.scale.set(2.05, 0.41, 1);
+        shopTag.visible = false;
+        shopBench.add(shopTag);
+        let shopTagUntil = -10;
+        const paintShopTag = () => {
+            const item = SHOP_LISTINGS[shopListing];
+            const g = shopTagCtx;
+            g.clearRect(0, 0, 640, 128);
+            g.textAlign = 'center';
+            g.font = 'bold 42px sans-serif';
+            g.lineWidth = 8;
+            g.strokeStyle = 'rgba(12, 8, 4, 0.88)';
+            g.strokeText(`${item.name}   ${item.price}`, 320, 78);
+            g.fillStyle = '#ffe6b8';
+            g.fillText(`${item.name}   ${item.price}`, 320, 78);
+            shopTagTex.needsUpdate = true;
+        };
+        const coil = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.012, 6, 16), shopCable);
+        coil.rotation.x = Math.PI / 2.4;
+        coil.position.set(0.52, 0.82, -0.12);
+        coil.castShadow = true;
+        shopBench.add(coil);
+
+        const shopCord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.15, 6), shopCable);
+        shopCord.position.set(2.85, 2.55, -3.45);
+        shopGroup.add(shopCord);
+        const shopShade = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.16, 16, 1, true), lm(0x3a342e, 0, 0, 0.45, 0.45));
+        shopShade.rotation.x = Math.PI;
+        shopShade.position.set(2.85, 2.02, -3.45);
+        shopGroup.add(shopShade);
+        const shopBulbMat = new THREE.MeshStandardMaterial({
+            color: 0xffe2c0, emissive: 0xffb060, emissiveIntensity: 1.8, roughness: 0.25,
+        });
+        const shopBulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 10), shopBulbMat);
+        shopBulb.position.set(2.85, 1.9, -3.45);
+        shopGroup.add(shopBulb);
+        const shopBulbLight = new THREE.PointLight(0xffc090, 0, 7.5, 2);
+        shopBulbLight.position.set(2.85, 1.82, -3.45);
+        shopGroup.add(shopBulbLight);
+
+        const caseMat = lm(0x2a2420, 0, 0, 0.82);
+        [[6.15, -6.1, 0.18], [6.45, -4.55, -0.05], [6.2, -3.05, 0.12]].forEach(([x, z, lean], i) => {
+            const c = new THREE.Group();
+            c.position.set(x, 0, z);
+            c.rotation.y = -0.7;
+            c.rotation.z = lean;
+            shopGroup.add(c);
+            const body = new THREE.Mesh(new RoundedBoxGeometry(0.16, 1.12, 0.4, 2, 0.04), i === 1 ? lm(0x6a3030, 0, 0, 0.8) : caseMat);
+            body.position.y = 0.56;
+            body.castShadow = body.receiveShadow = true;
+            c.add(body);
+            const handle = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.008, 5, 10, Math.PI), lm(0xc6b48a, 0, 0, 0.35, 0.55));
+            handle.position.set(0, 1.02, 0);
+            c.add(handle);
+            const latch = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.05, 0.08), lm(0xd4c4a0, 0, 0, 0.35, 0.55));
+            latch.position.set(0.07, 0.7, 0);
+            c.add(latch);
+        });
+
+        const shopKey = new THREE.DirectionalLight(0xffd2a8, 0);
+        shopKey.castShadow = true;
+        shopKey.shadow.mapSize.set(1024, 1024);
+        shopKey.shadow.camera.left = -10;
+        shopKey.shadow.camera.right = 10;
+        shopKey.shadow.camera.top = 10;
+        shopKey.shadow.camera.bottom = -10;
+        shopKey.shadow.camera.near = 0.5;
+        shopKey.shadow.camera.far = 26;
+        shopKey.shadow.bias = -0.0018;
+        shopKey.position.set(3.2, 6.4, 1.5);
+        shopKey.target.position.set(0, 0.6, -4);
+        shopGroup.add(shopKey);
+        shopGroup.add(shopKey.target);
+        const shopSkyNight = new THREE.Color(0x070b16);
+        const shopSkyDusk = new THREE.Color(0x243456);
+        const shopSky = new THREE.Color();
+
         addTarget = scene; // ── shared lights ──
 
         // Hemisphere: sky color tints down from above, ground color up from below
@@ -10473,13 +10909,20 @@
             camera.position.set(portrait ? 0.15 : 7.6, portrait ? 13.2 : 4.4, portrait ? 14.2 : 8.6);
             controls.update();
         };
+        const shopSavedCamera = { position: new THREE.Vector3(), target: new THREE.Vector3(), active: false };
+        const shopOpeningCamera = () => {
+            const portrait = camera.aspect < 0.8;
+            controls.target.set(portrait ? 0.25 : 0.15, portrait ? 1.2 : 1.05, portrait ? -3.05 : -3.3);
+            camera.position.set(portrait ? 0.2 : 2.55, portrait ? 6.8 : 3.25, portrait ? 8.2 : 5.5);
+            controls.update();
+        };
         // Shareable world URLs. Picking a world writes #northpole (and the rest);
         // loading that hash, or using back/forward, opens it. An unknown hash
         // — including a retired world — stays on the room and leaves the bar alone.
         const WORLD_SLUG = {
             room: 'room', forest: 'forest', northPole: 'northpole', river: 'river',
             apiary: 'apiary', tavern: 'tavern', video: 'video', tillson: 'tillson',
-            recall: 'recall', hunt: 'hunt', pasture: 'pasture',
+            recall: 'recall', hunt: 'hunt', pasture: 'pasture', shop: 'shop',
         };
         const HASH_TO_THEME = {
             room: 'room', forest: 'forest', woods: 'forest',
@@ -10490,6 +10933,7 @@
             hunt: 'hunt', beagles: 'hunt', rabbits: 'hunt', pack: 'hunt',
             pasture: 'pasture', paddock: 'pasture', horses: 'pasture',
             blade: 'pasture', frank: 'pasture', murray: 'pasture', tilly: 'pasture',
+            shop: 'shop', gear: 'shop', used: 'shop', pedals: 'shop',
         };
         const hashSlug = () => {
             const raw = location.hash.startsWith('#') ? location.hash.slice(1) : '';
@@ -10539,6 +10983,10 @@
                 camera.position.copy(psSavedCamera.position); controls.target.copy(psSavedCamera.target);
                 psSavedCamera.active = false; controls.update();
             }
+            if (th !== 'shop' && shopSavedCamera.active) {
+                camera.position.copy(shopSavedCamera.position); controls.target.copy(shopSavedCamera.target);
+                shopSavedCamera.active = false; controls.update();
+            }
             if (th !== 'recall' && rcSavedCamera.active) {
                 camera.position.copy(rcSavedCamera.position); controls.target.copy(rcSavedCamera.target);
                 rcSavedCamera.active = false; controls.update();
@@ -10583,6 +11031,11 @@
                 controls.maxDistance = 42;
                 psOpeningCamera();
             }
+            if (th === 'shop' && theme !== 'shop') {
+                shopSavedCamera.position.copy(camera.position); shopSavedCamera.target.copy(controls.target); shopSavedCamera.active = true;
+                controls.maxDistance = 36;
+                shopOpeningCamera();
+            }
             if (th === 'room' && theme !== 'room') {
                 controls.maxDistance=22;
                 controls.target.set(0,1.2,-0.4);
@@ -10620,6 +11073,7 @@
             const isRecall    = th === 'recall';
             const isHunt      = th === 'hunt';
             const isPasture   = th === 'pasture';
+            const isShop      = th === 'shop';
             const isBeach     = th === 'beach';
             roomGroup.visible      = isRoom;
             forestGroup.visible    = isForest;
@@ -10634,6 +11088,7 @@
             recallGroup.visible    = isRecall;
             huntGroup.visible      = isHunt;
             pastureGroup.visible   = isPasture;
+            shopGroup.visible      = isShop;
             beachGroup.visible     = isBeach;
             document.getElementById('time-row').classList.toggle('hidden', isRoom || isSP || isTavern || isVideo);
             document.getElementById('color-row').classList.toggle('hidden', !isRoom);
@@ -10688,6 +11143,11 @@
                 document.getElementById('time-label').textContent = 'time';
                 params.time = 0.62;
                 document.getElementById('time-slider').value = 0.62;
+            } else if (isShop) {
+                document.getElementById('lamp-label').textContent = 'bulb';
+                document.getElementById('time-label').textContent = 'evening';
+                params.time = 0.32;
+                document.getElementById('time-slider').value = 0.32;
             } else if (isBeach) {
                 document.getElementById('lamp-label').textContent = 'torches';
                 document.getElementById('time-label').textContent = 'time';
@@ -10704,12 +11164,12 @@
             revealActiveWorld(false);
             document.getElementById('sound-btn').classList.remove('hidden');
             // the module interior is tight — keep the camera inside its hull
-            controls.maxDistance = isSP ? 3.0 : isTillson ? 50 : (isRecall || isPasture) ? 42 : (isHunt || isBeach || isRiver || isVideo) ? 38 : 22;
+            controls.maxDistance = isSP ? 3.0 : isTillson ? 50 : (isRecall || isPasture) ? 42 : isShop ? 36 : (isHunt || isBeach || isRiver || isVideo) ? 38 : 22;
             // Mars needs a much deeper view — the sky shell and the reactor sit
             // far past where every other world's far plane cuts off.
             // The hunt is a big woods; the far plane has to reach the tree belt.
             // The beach needs the lagoon and the island on the horizon.
-            const wantFar = isRecall ? 72 : isVideo ? 60 : (isHunt || isBeach || isRiver || isTillson || isPasture) ? 90 : 30;
+            const wantFar = isRecall ? 72 : isVideo ? 60 : isShop ? 48 : (isHunt || isBeach || isRiver || isTillson || isPasture) ? 90 : 30;
             if (camera.far !== wantFar) { camera.far = wantFar; camera.updateProjectionMatrix(); }
             document.getElementById('ui').classList.toggle('np-mode', isNP);
             const hint = document.getElementById('hint');
@@ -10718,10 +11178,14 @@
                 ? 'arrows or a/d to walk &nbsp;·&nbsp; space to jump'
                 : isPasture
                 ? 'click a horse or the gate &nbsp;·&nbsp; clark comes to look'
+                : isShop
+                ? 'click a pedal for the price &nbsp;·&nbsp; click the amp and clark looks over'
                 : hint.dataset.orbit;
             refreshTouchHint(th);
             renderer.domElement.setAttribute('aria-label', isPasture
                 ? 'The pasture. Blade, Frank, Murray, and Tilly. Click a horse, or click the gate and Clark comes to the fence.'
+                : isShop
+                ? 'The shop. A December bench of used gear. Click a pedal for the price, or click the amp and Clark looks over.'
                 : isRoom
                 ? 'Interactive 3D scene. Drag to orbit, scroll to zoom, pet Clark, click his bed, click the monitor, the guitar, the window, the lights, or the rack.'
                 : 'Interactive 3D scene. Drag to orbit, scroll to zoom, pet Clark, click the monitor.');
@@ -10794,6 +11258,57 @@
             noise.start(st);
             noise.stop(st + 0.06);
             noise.onended = () => { noise.disconnect(); hp.disconnect(); ng.disconnect(); };
+        };
+        // A short gated note for whichever pedal is on the card, plus the footswitch.
+        const shopPlayListing = freq => {
+            if (!audioCtx || !noiseBuf) return;
+            const st = audioCtx.currentTime + 0.02;
+            const osc = audioCtx.createOscillator();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(freq, st);
+            osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq * 0.92), st + 0.28);
+            const lp = audioCtx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.setValueAtTime(1800, st);
+            lp.frequency.exponentialRampToValueAtTime(280, st + 0.3);
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.0001, st);
+            g.gain.exponentialRampToValueAtTime(0.03, st + 0.012);
+            g.gain.exponentialRampToValueAtTime(0.0001, st + 0.42);
+            osc.connect(lp).connect(g).connect(audioCtx.destination);
+            osc.start(st);
+            osc.stop(st + 0.45);
+            osc.onended = () => { osc.disconnect(); lp.disconnect(); g.disconnect(); };
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = noiseBuf;
+            const hp = audioCtx.createBiquadFilter();
+            hp.type = 'highpass';
+            hp.frequency.value = 900;
+            const ng = audioCtx.createGain();
+            ng.gain.setValueAtTime(0.0001, st);
+            ng.gain.exponentialRampToValueAtTime(0.02, st + 0.004);
+            ng.gain.exponentialRampToValueAtTime(0.0001, st + 0.03);
+            noise.connect(hp).connect(ng).connect(audioCtx.destination);
+            noise.start(st);
+            noise.stop(st + 0.04);
+            noise.onended = () => { noise.disconnect(); hp.disconnect(); ng.disconnect(); };
+        };
+        // The combo coughing out one low note.
+        const shopThump = () => {
+            if (!audioCtx) return;
+            const st = audioCtx.currentTime + 0.01;
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(78, st);
+            osc.frequency.exponentialRampToValueAtTime(42, st + 0.28);
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.0001, st);
+            g.gain.exponentialRampToValueAtTime(0.05, st + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0001, st + 0.4);
+            osc.connect(g).connect(audioCtx.destination);
+            osc.start(st);
+            osc.stop(st + 0.42);
+            osc.onended = () => { osc.disconnect(); g.disconnect(); };
         };
         // A small click when the string lights change. Quiet, so the room stays a room.
         const rmPlayLightTick = () => {
@@ -11614,6 +12129,18 @@
                 g.fillStyle = '#2c1810';
                 g.fillRect(204, 96, 8, 22);
             }],
+            ['shop', 'the shop', g => {
+                g.fillStyle = '#1c1e22';
+                g.fillRect(156, 100, 88, 72);
+                g.fillStyle = '#5a4034';
+                g.fillRect(166, 110, 68, 48);
+                g.fillStyle = '#ff8a3a';
+                g.beginPath();
+                g.arc(228, 116, 5, 0, Math.PI * 2);
+                g.fill();
+                g.fillStyle = '#e07028';
+                g.fillRect(188, 164, 30, 16);
+            }],
         ];
         const dreamPainted = dreamCards.map((card, i) => paintDream(card[1], dreamCards[i][2]));
         const dreamTextures = dreamPainted.map(p => p.tex);
@@ -12409,6 +12936,31 @@
             },
         });
 
+        // ── THE SHOP ──
+        const cycleShopListing = () => {
+            shopListing = (shopListing + 1) % SHOP_LISTINGS.length;
+            paintShopCard();
+            paintShopTag();
+            shopTag.visible = true;
+            shopTagUntil = clock.getElapsedTime() + 7;
+            if (soundOn) {
+                if (!audioCtx) buildAudio();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                shopPlayListing(SHOP_LISTINGS[shopListing].freq);
+            }
+        };
+        const thumpShopAmp = () => {
+            shopThumpUntil = clock.getElapsedTime() + 0.55;
+            shopGlanceUntil = readWall() + 3.8;
+            if (soundOn) {
+                if (!audioCtx) buildAudio();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                shopThump();
+            }
+        };
+        addInteract(shopBench, { theme: 'shop', onClick: cycleShopListing });
+        addInteract(shopAmp, { theme: 'shop', onClick: thumpShopAmp });
+
         // ?clean hides the UI chrome — for screenshots and embeds
         if (new URLSearchParams(location.search).has('clean'))
             document.getElementById('ui').style.display = 'none';
@@ -12476,7 +13028,8 @@
             if(theme==='tillson' && !monZoom && !lapZoom) camera.position.sub(controls.target).multiplyScalar(tlFraming()/previousTillsonFrame).add(controls.target);
             if(theme==='hunt' && !monZoom && !lapZoom && previousHuntPortrait !== (camera.aspect < 0.8)) htOpeningCamera();
             if(theme==='recall' && !monZoom && !lapZoom && previousHuntPortrait !== (camera.aspect < 0.8)) rcOpeningCamera();
-            if(theme==='video' && !monZoom && !lapZoom && previousHuntPortrait !== (camera.aspect < 0.8)) vOpeningCamera();
+                if(theme==='video' && !monZoom && !lapZoom && previousHuntPortrait !== (camera.aspect < 0.8)) vOpeningCamera();
+            if(theme==='shop' && !monZoom && !lapZoom && previousHuntPortrait !== (camera.aspect < 0.8)) shopOpeningCamera();
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
             composer.setSize(window.innerWidth, window.innerHeight);
@@ -12805,8 +13358,11 @@
             }
             if (ds.mode !== 'inBed') dogBody.scale.y += (1 - dogBody.scale.y) * lerpK;
             dogBody.rotation.x += (0 - dogBody.rotation.x) * lerpK;
-            if (theme === 'room' && wallT < rmGlanceUntil && ds.mode !== 'roll' && ds.mode !== 'shake' && ds.mode !== 'howling' && ds.mode !== 'listening' && ds.mode !== 'fetching') {
-                const ang = Math.atan2(rmRackAt[0] - ds.pos[0], rmRackAt[1] - ds.pos[1]);
+            const glanceAt = (theme === 'room' && wallT < rmGlanceUntil) ? rmRackAt
+                : (theme === 'shop' && wallT < shopGlanceUntil) ? shopAmpAt
+                : null;
+            if (glanceAt && ds.mode !== 'roll' && ds.mode !== 'shake' && ds.mode !== 'howling' && ds.mode !== 'listening' && ds.mode !== 'fetching') {
+                const ang = Math.atan2(glanceAt[0] - ds.pos[0], glanceAt[1] - ds.pos[1]);
                 let turn = ang - ds.facing;
                 while (turn > Math.PI) turn -= Math.PI * 2;
                 while (turn < -Math.PI) turn += Math.PI * 2;
@@ -14617,6 +15173,57 @@
                     if (Math.random() < 0.22) nicker(Math.random() < 0.3);
                     else chirp();
                 }
+            } else if (theme === 'shop') {
+                shopSky.copy(shopSkyNight).lerp(shopSkyDusk, params.time);
+                scene.background.copy(shopSky);
+                scene.fog.color.copy(shopSky).multiplyScalar(0.72);
+                scene.fog.density = 0.02 - params.time * 0.004;
+                shopOutside.material.color.copy(shopSky);
+                hemiLight.color.setHex(0xffe2c4);
+                hemiLight.groundColor.setHex(0x3a3228);
+                hemiLight.intensity = (0.9 + params.time * 0.4) * b;
+                fillLight.color.setHex(0xffd8b0);
+                fillLight.intensity = 0.38 * b;
+                shopGlassMat.emissive.copy(shopSky);
+                shopGlassMat.emissiveIntensity = 0.3 + params.time * 0.85;
+                const bulb = params.lampBrightness * (calm ? 1 : 0.92 + Math.sin(t * 1.3) * 0.08);
+                shopBulbLight.intensity = 8.2 * bulb * b;
+                shopBulbMat.emissiveIntensity = 1.7 * bulb;
+                shopKey.intensity = (0.55 + params.time * 0.35) * b;
+                shopKey.color.setHex(params.time > 0.55 ? 0xffe0c0 : 0xffc090);
+                if (!calm && Math.random() < 0.008) shopNeonDip = 0.42;
+                shopNeonDip += (1 - shopNeonDip) * Math.min(1, dt * 3.5);
+                const neonFlick = calm ? 1 : shopNeonDip * (0.9 + Math.sin(t * 5.2) * 0.08);
+                shopNeonMat.emissiveIntensity = 1.25 * neonFlick;
+                shopNeonLight.intensity = 2.1 * neonFlick * b;
+                shopLeds.forEach((mat, i) => {
+                    const on = i === shopListing;
+                    const pulse = on && !calm ? 0.72 + 0.28 * Math.sin(t * 6) : 1;
+                    mat.emissiveIntensity = (on ? 2.3 : 0.1) * pulse;
+                });
+                const ampLeft = shopThumpUntil - t;
+                const ampEnv = ampLeft > 0 ? Math.sin(Math.min(1, (0.55 - ampLeft) / 0.55) * Math.PI) : 0;
+                if (!calm) shopGrille.position.z = 0.2 + ampEnv * 0.04;
+                shopJewelMat.emissiveIntensity = 0.8 + ampEnv * 4.2 + (calm ? 0 : Math.sin(t * 2.2) * 0.18);
+                if (t < shopTagUntil) {
+                    shopTag.visible = true;
+                    shopTag.material.opacity = Math.min(1, (shopTagUntil - t) / 1.15);
+                } else if (shopTag.visible) {
+                    shopTag.visible = false;
+                    shopTag.material.opacity = 0;
+                }
+                if (!calm) {
+                    const sp = shopSnowGeo.attributes.position.array;
+                    for (let i = 0; i < SHOP_SNOW; i++) {
+                        sp[i * 3 + 1] -= dt * (0.18 + (i % 5) * 0.035);
+                        sp[i * 3] += Math.sin(t * 0.7 + shopSnowSeed[i]) * dt * 0.06;
+                        if (sp[i * 3 + 1] < 1.3) {
+                            sp[i * 3 + 1] = 2.46;
+                            sp[i * 3] = -1.15 + Math.random() * 2.3;
+                        }
+                    }
+                    shopSnowGeo.attributes.position.needsUpdate = true;
+                }
             }
 
             // Spillway rush fades in only while the river is on screen
@@ -14641,6 +15248,7 @@
                         : theme === 'northPole' ? 0.075 * gust
                         : theme === 'recall' ? (0.11 - params.time * 0.08) * gust
                         : theme === 'pasture' ? 0.028 * gust
+                        : theme === 'shop' ? 0.012 * gust
                         : theme === 'room' ? rmStormEnv * 0.12 * gust : 0)
                     : 0;
                 windGain.gain.value += (wt - windGain.gain.value) * Math.min(1, dt * 2);
@@ -14662,7 +15270,7 @@
             }
             // Fluorescent ballast hum in the video store
             if (humGain) {
-                const ht2 = (soundOn && theme === 'video') ? 0.012 : 0;
+                const ht2 = (soundOn && theme === 'video') ? 0.012 : (soundOn && theme === 'shop') ? 0.006 : 0;
                 humGain.gain.value += (ht2 - humGain.gain.value) * Math.min(1, dt * 2);
             }
             // Distant city traffic hums through the room's window at night
@@ -14865,6 +15473,7 @@
                 theme === 'tillson' ? 0.42 :
                 theme === 'recall' ? 0.5 :
                 theme === 'beach' ? 0.10 + Math.max(0, params.time - 0.62) * 0.45 + Math.max(0, 0.28 - params.time) * 0.35 :
+                theme === 'shop' ? 0.32 :
                 0.08 + (1 - params.time) * 0.3;
             // The laptop screen fills nearly the whole frame up close — bloom
             // smears its fine UI text into blown-out streaks, so ease off while zoomed
