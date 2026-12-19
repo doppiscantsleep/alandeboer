@@ -2627,7 +2627,7 @@
                         'hunt.world': mkFile('The Hunt — a pack of beagles working a rabbit trail through the Michigan woods.'),
                         'pasture.world': mkFile('The Pasture — Blade, Frank, Murray, and Tilly. Click the gate and Clark comes to the fence.'),
                         'shop.world': mkFile('The Shop — a December bench of used gear. Click a pedal for the price. Click the amp and Clark looks over.'),
-                        'hockey.world': mkFile('Blue Line — a 16-bit ice hockey rink. Arrows to skate, Z to shoot, X to pass, C to check.'),
+                        'hockey.world': mkFile('Blue Line — a 16-bit ice hockey rink. Arrows to skate, Z to shoot, X to pass, C to check, Tab to switch.'),
                     }),
                     projects: mkDir({
                         'alandeboer.computer': mkDir({
@@ -3180,7 +3180,7 @@
             if (th === 'northPole') return 'left and right to walk<br>jump to hop<br>the buttons sit along the bottom';
             if (th === 'pasture') return 'drag to look around<br>pinch to zoom<br>tap a horse, or the gate, and clark comes over';
             if (th === 'shop') return 'drag to look around<br>pinch to zoom<br>tap a pedal for the price, or tap the amp';
-            if (th === 'hockey') return 'skate with the pad<br>shoot, pass, and check<br>start drops the puck';
+            if (th === 'hockey') return 'skate with the pad<br>shoot, pass, check, switch<br>start drops the puck';
             if (th === 'room') return 'drag to look around<br>pinch to zoom<br>tap clark, his bed, the monitor, the guitar, the window, the lights, or the rack';
             return 'drag to look around<br>pinch to zoom<br>tap clark, or anything with a little life in it';
         };
@@ -11196,7 +11196,7 @@
             hint.innerHTML = isNP
                 ? 'arrows or a/d to walk &nbsp;·&nbsp; space to jump'
                 : isHockey
-                ? 'enter to start &nbsp;·&nbsp; arrows to skate &nbsp;·&nbsp; z shoot &nbsp;·&nbsp; x pass &nbsp;·&nbsp; c check'
+                ? 'enter to start &nbsp;·&nbsp; arrows to skate &nbsp;·&nbsp; z shoot &nbsp;·&nbsp; x pass &nbsp;·&nbsp; c check &nbsp;·&nbsp; tab switch'
                 : isPasture
                 ? 'click a horse or the gate &nbsp;·&nbsp; clark comes to look'
                 : isShop
@@ -11204,7 +11204,7 @@
                 : hint.dataset.orbit;
             refreshTouchHint(th);
             renderer.domElement.setAttribute('aria-label', isHockey
-                ? 'Blue Line. A 16-bit ice hockey game. Enter to start, arrows to skate, Z to shoot, X to pass, C to check.'
+                ? 'Blue Line. A 16-bit ice hockey game. Enter to start, arrows to skate, Z to shoot, X to pass, C to check, Tab to switch.'
                 : isPasture
                 ? 'The pasture. Blade, Frank, Murray, and Tilly. Click a horse, or click the gate and Clark comes to the fence.'
                 : isShop
