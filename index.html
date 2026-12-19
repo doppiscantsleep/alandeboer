@@ -4,11 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>alandeboer.computer</title>
-    <meta name="description" content="A tiny universe where Alan is always at his desk — twelve worlds to wander, from a neon room to a Christmas north pole to a beagle pack on the hunt. One house beagle named Clark.">
+    <meta name="description" content="A tiny universe where Alan is always at his desk — thirteen worlds to wander, from a neon room to a Christmas north pole to a 16-bit ice rink. One house beagle named Clark.">
     <meta name="theme-color" content="#0a0e1e">
     <link rel="canonical" href="https://alandeboer.computer/">
     <meta property="og:title" content="alandeboer.computer">
-    <meta property="og:description" content="A tiny universe where Alan is always at his desk — twelve worlds to wander, one house beagle named Clark.">
+    <meta property="og:description" content="A tiny universe where Alan is always at his desk — thirteen worlds to wander, one house beagle named Clark.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://alandeboer.computer/">
     <meta property="og:image" content="https://alandeboer.computer/og.jpg">
@@ -18,7 +18,7 @@
     <meta property="og:image:alt" content="Four scenes from alandeboer.computer: a desk at night, a river dam, a stone room, and a video store.">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="alandeboer.computer">
-    <meta name="twitter:description" content="A tiny universe where Alan is always at his desk — twelve worlds to wander, one house beagle named Clark.">
+    <meta name="twitter:description" content="A tiny universe where Alan is always at his desk — thirteen worlds to wander, one house beagle named Clark.">
     <meta name="twitter:image" content="https://alandeboer.computer/og.jpg">
     <meta name="twitter:image:alt" content="Four scenes from alandeboer.computer: a desk at night, a river dam, a stone room, and a video store.">
     <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -29,7 +29,7 @@
 <body>
     <main id="ui">
         <h1 id="site-name">alandeboer.computer</h1>
-        <p class="sr-only">A tiny universe where Alan is always at his desk — twelve worlds to wander, from a neon room to a Christmas north pole to a beagle pack on the hunt. One house beagle named Clark.</p>
+        <p class="sr-only">A tiny universe where Alan is always at his desk — thirteen worlds to wander, from a neon room to a Christmas north pole to a 16-bit ice rink. One house beagle named Clark.</p>
         <div id="hint">drag to orbit &nbsp;·&nbsp; scroll to zoom &nbsp;·&nbsp; pet clark &nbsp;·&nbsp; click the monitor &nbsp;·&nbsp; click the guitar &nbsp;·&nbsp; click the window &nbsp;·&nbsp; click the lights or the rack</div>
         <div id="controls">
             <div class="panel-title">lighting</div>
@@ -72,7 +72,27 @@
             <button type="button" class="world" data-world="hunt" aria-pressed="false"><span class="dot" aria-hidden="true"></span>the hunt</button>
             <button type="button" class="world" data-world="pasture" aria-pressed="false"><span class="dot" aria-hidden="true"></span>the pasture</button>
             <button type="button" class="world" data-world="shop" aria-pressed="false"><span class="dot" aria-hidden="true"></span>the shop</button>
+            <button type="button" class="world" data-world="hockey" aria-pressed="false"><span class="dot" aria-hidden="true"></span>blue line</button>
         </nav>
+        <div id="hockey-stage" class="hidden" aria-hidden="true">
+            <canvas id="hockey-canvas" width="320" height="224" aria-label="Blue Line, a 16-bit ice hockey game"></canvas>
+        </div>
+        <div id="hk-pad">
+            <div class="hk-dpad" aria-label="Skate">
+                <button type="button" id="hk-up" aria-label="Skate up">up</button>
+                <div class="hk-mid">
+                    <button type="button" id="hk-left" aria-label="Skate left">left</button>
+                    <button type="button" id="hk-right" aria-label="Skate right">right</button>
+                </div>
+                <button type="button" id="hk-down" aria-label="Skate down">down</button>
+            </div>
+            <div class="hk-actions">
+                <button type="button" id="hk-start" aria-label="Start or pause">start</button>
+                <button type="button" id="hk-pass" aria-label="Pass">pass</button>
+                <button type="button" id="hk-check" aria-label="Check">check</button>
+                <button type="button" id="hk-shoot" aria-label="Shoot">shoot</button>
+            </div>
+        </div>
         <div id="np-pad">
             <div class="np-cluster">
                 <button type="button" id="np-left" aria-label="Walk left">left</button>
@@ -111,6 +131,7 @@
     }
     </script>
 
+    <script src="/hockey.js"></script>
     <script type="module" src="/site.js"></script>
 </body>
 </html>

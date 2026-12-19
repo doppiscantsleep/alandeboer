@@ -2627,10 +2627,11 @@
                         'hunt.world': mkFile('The Hunt — a pack of beagles working a rabbit trail through the Michigan woods.'),
                         'pasture.world': mkFile('The Pasture — Blade, Frank, Murray, and Tilly. Click the gate and Clark comes to the fence.'),
                         'shop.world': mkFile('The Shop — a December bench of used gear. Click a pedal for the price. Click the amp and Clark looks over.'),
+                        'hockey.world': mkFile('Blue Line — a 16-bit ice hockey rink. Arrows to skate, Z to shoot, X to pass, C to check.'),
                     }),
                     projects: mkDir({
                         'alandeboer.computer': mkDir({
-                            'README.md': mkFile('A single-file three.js site with 12 worlds and a beagle named Clark.\nBuilt in the browser, no build step, no backend.'),
+                            'README.md': mkFile('A three.js site with 13 worlds, a 16-bit hockey rink, and a beagle named Clark.\nBuilt in the browser, no build step, no backend.'),
                         }),
                     }),
                 }),
@@ -2667,6 +2668,7 @@
             pasture: 'pasture', paddock: 'pasture', horses: 'pasture',
             blade: 'pasture', frank: 'pasture', murray: 'pasture', tilly: 'pasture',
             shop: 'shop', gear: 'shop', used: 'shop', pedals: 'shop',
+            hockey: 'hockey', rink: 'hockey', blueline: 'hockey', ice: 'hockey',
         };
         const manPages = {
             ls: 'list directory contents', cd: 'change the working directory',
@@ -2709,7 +2711,7 @@
                     break;
                 case 'worlds':
                     termEcho('room · forest · northpole · river · apiary', '#79c0ff');
-                    termEcho('tavern · video · tillson · recall · hunt · pasture · shop', '#79c0ff');
+                    termEcho('tavern · video · tillson · recall · hunt · pasture · shop · hockey', '#79c0ff');
                     termEcho('switch with: theme <name>', '#5a6373');
                     break;
                 case 'theme': {
@@ -3178,6 +3180,7 @@
             if (th === 'northPole') return 'left and right to walk<br>jump to hop<br>the buttons sit along the bottom';
             if (th === 'pasture') return 'drag to look around<br>pinch to zoom<br>tap a horse, or the gate, and clark comes over';
             if (th === 'shop') return 'drag to look around<br>pinch to zoom<br>tap a pedal for the price, or tap the amp';
+            if (th === 'hockey') return 'skate with the pad<br>shoot, pass, and check<br>start drops the puck';
             if (th === 'room') return 'drag to look around<br>pinch to zoom<br>tap clark, his bed, the monitor, the guitar, the window, the lights, or the rack';
             return 'drag to look around<br>pinch to zoom<br>tap clark, or anything with a little life in it';
         };
@@ -10923,6 +10926,7 @@
             room: 'room', forest: 'forest', northPole: 'northpole', river: 'river',
             apiary: 'apiary', tavern: 'tavern', video: 'video', tillson: 'tillson',
             recall: 'recall', hunt: 'hunt', pasture: 'pasture', shop: 'shop',
+            hockey: 'hockey',
         };
         const HASH_TO_THEME = {
             room: 'room', forest: 'forest', woods: 'forest',
@@ -10934,6 +10938,7 @@
             pasture: 'pasture', paddock: 'pasture', horses: 'pasture',
             blade: 'pasture', frank: 'pasture', murray: 'pasture', tilly: 'pasture',
             shop: 'shop', gear: 'shop', used: 'shop', pedals: 'shop',
+            hockey: 'hockey', rink: 'hockey', blueline: 'hockey', ice: 'hockey',
         };
         const hashSlug = () => {
             const raw = location.hash.startsWith('#') ? location.hash.slice(1) : '';
@@ -11036,6 +11041,14 @@
                 controls.maxDistance = 36;
                 shopOpeningCamera();
             }
+            if (th === 'hockey' && theme !== 'hockey') {
+                controls.enabled = false;
+                controls.autoRotate = false;
+            }
+            if (th !== 'hockey' && theme === 'hockey') {
+                controls.enabled = true;
+                controls.autoRotate = !prefersReducedMotion();
+            }
             if (th === 'room' && theme !== 'room') {
                 controls.maxDistance=22;
                 controls.target.set(0,1.2,-0.4);
@@ -11074,6 +11087,7 @@
             const isHunt      = th === 'hunt';
             const isPasture   = th === 'pasture';
             const isShop      = th === 'shop';
+            const isHockey    = th === 'hockey';
             const isBeach     = th === 'beach';
             roomGroup.visible      = isRoom;
             forestGroup.visible    = isForest;
@@ -11090,6 +11104,8 @@
             pastureGroup.visible   = isPasture;
             shopGroup.visible      = isShop;
             beachGroup.visible     = isBeach;
+            if (window.AlanHockey) window.AlanHockey.setActive(isHockey);
+            renderer.domElement.style.visibility = isHockey ? 'hidden' : '';
             document.getElementById('time-row').classList.toggle('hidden', isRoom || isSP || isTavern || isVideo);
             document.getElementById('color-row').classList.toggle('hidden', !isRoom);
             document.getElementById('lamp-tint-row').classList.toggle('hidden', !isRoom);
@@ -11148,6 +11164,8 @@
                 document.getElementById('time-label').textContent = 'evening';
                 params.time = 0.32;
                 document.getElementById('time-slider').value = 0.32;
+            } else if (isHockey) {
+                document.getElementById('lamp-label').textContent = 'lamp';
             } else if (isBeach) {
                 document.getElementById('lamp-label').textContent = 'torches';
                 document.getElementById('time-label').textContent = 'time';
@@ -11172,17 +11190,22 @@
             const wantFar = isRecall ? 72 : isVideo ? 60 : isShop ? 48 : (isHunt || isBeach || isRiver || isTillson || isPasture) ? 90 : 30;
             if (camera.far !== wantFar) { camera.far = wantFar; camera.updateProjectionMatrix(); }
             document.getElementById('ui').classList.toggle('np-mode', isNP);
+            document.getElementById('ui').classList.toggle('hk-mode', isHockey);
             const hint = document.getElementById('hint');
             if (!hint.dataset.orbit) hint.dataset.orbit = hint.innerHTML;
             hint.innerHTML = isNP
                 ? 'arrows or a/d to walk &nbsp;·&nbsp; space to jump'
+                : isHockey
+                ? 'enter to start &nbsp;·&nbsp; arrows to skate &nbsp;·&nbsp; z shoot &nbsp;·&nbsp; x pass &nbsp;·&nbsp; c check'
                 : isPasture
                 ? 'click a horse or the gate &nbsp;·&nbsp; clark comes to look'
                 : isShop
                 ? 'click a pedal for the price &nbsp;·&nbsp; click the amp and clark looks over'
                 : hint.dataset.orbit;
             refreshTouchHint(th);
-            renderer.domElement.setAttribute('aria-label', isPasture
+            renderer.domElement.setAttribute('aria-label', isHockey
+                ? 'Blue Line. A 16-bit ice hockey game. Enter to start, arrows to skate, Z to shoot, X to pass, C to check.'
+                : isPasture
                 ? 'The pasture. Blade, Frank, Murray, and Tilly. Click a horse, or click the gate and Clark comes to the fence.'
                 : isShop
                 ? 'The shop. A December bench of used gear. Click a pedal for the price, or click the amp and Clark looks over.'
@@ -11193,6 +11216,10 @@
                 controls.enabled = false;
                 controls.autoRotate = false;
                 npFrameCamera();
+            }
+            if (isHockey) {
+                controls.enabled = false;
+                controls.autoRotate = false;
             }
             // Button clicks and `theme` in the terminal push a history entry.
             // Hash-driven calls (load, back, forward, a typed hash) do not,
@@ -12140,6 +12167,21 @@
                 g.fill();
                 g.fillStyle = '#e07028';
                 g.fillRect(188, 164, 30, 16);
+            }],
+            ['hockey', 'blue line', g => {
+                g.fillStyle = '#d7e7f4';
+                g.fillRect(150, 88, 100, 88);
+                g.fillStyle = '#d02030';
+                g.fillRect(150, 128, 100, 4);
+                g.fillStyle = '#2450d0';
+                g.fillRect(150, 108, 100, 3);
+                g.fillRect(150, 150, 100, 3);
+                g.fillStyle = '#3d7dff';
+                g.fillRect(188, 118, 10, 14);
+                g.fillStyle = '#e23a32';
+                g.fillRect(206, 136, 10, 14);
+                g.fillStyle = '#111';
+                g.fillRect(198, 130, 5, 3);
             }],
         ];
         const dreamPainted = dreamCards.map((card, i) => paintDream(card[1], dreamCards[i][2]));
@@ -15412,11 +15454,11 @@
                 traceEl.classList.toggle('hidden', monZoom || lapZoom || theme !== 'room');
                 if (theme !== 'room' || wallT > rmTraceT0 + hopSpan + 6.4) endTrace();
             }
-            const showDesk = theme !== 'northPole';
+            const showDesk = theme !== 'northPole' && theme !== 'hockey';
             deskGroup.visible = showDesk;
             deskOccupant.visible = showDesk && !(monZoom || lapZoom || zoomSaved);
             dogGroup.visible = showDesk;
-            dustPoints.visible = theme !== 'northPole';
+            dustPoints.visible = theme !== 'northPole' && theme !== 'hockey';
             if (monZoom && snakeActive) stepSnake(wallT);
             if (monZoom && invActive) { stepInvaders(wallT); stepInvBullets(wallT, wallDt); }
             if (wallT - monLastDraw > ((snakeActive || invActive) ? 0.05 : monZoom ? 0.2 : 0.5)) {
@@ -15484,7 +15526,9 @@
                 if (activeEffects[i](t, dt) === false) activeEffects.splice(i, 1);
             }
 
-            if (theme === 'northPole') {
+            if (theme === 'hockey') {
+                controls.enabled = false;
+            } else if (theme === 'northPole') {
                 controls.enabled = false;
                 composer.passes[0].camera = npOrtho;
             } else {
@@ -15492,7 +15536,7 @@
                 if (controls.enabled) controls.update();
                 else camera.lookAt(controls.target);
             }
-            composer.render();
+            if (theme !== 'hockey') composer.render();
         }
 
         const npHold = (btn, key) => {
