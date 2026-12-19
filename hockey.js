@@ -1006,6 +1006,19 @@
             const sy = worldToScreen(0, y).y;
             if (sy > -8 && sy < H) ctx.fillRect(ICE_L, sy, RINK_W, 1);
         }
+        // Short pairs of skate cuts anchored to rink space.
+        for (let i = 0; i < 220; i++) {
+            const x = ICE_L + (i * 73) % (RINK_W - 12);
+            const y = top + (i * 127) % (RINK_H - 5);
+            if (y < -5 || y > H) continue;
+            for (let j = 0; j < 4; j++) {
+                const u = x + (i % 2 ? j : 3 - j) * 3;
+                ctx.fillStyle = '#b9d3e8';
+                ctx.fillRect(u, y + j, 3, 1);
+                ctx.fillStyle = '#effaff';
+                ctx.fillRect(u, y + j + 1, 3, 1);
+            }
+        }
         const line = (yy, color, thick) => {
             const sy = worldToScreen(0, yy).y;
             ctx.fillStyle = color;
@@ -1209,6 +1222,26 @@
         ctx.fillRect(40, 110, 240, 3);
         ctx.strokeStyle = '#2450d0';
         ctx.strokeRect(48, 86, 224, 54);
+        // Mirrored stitched team crests, drawn on the native pixel grid.
+        const crest = [
+            '11111111111','12222222221','12222322221','12223332221',
+            '12333333321','12233333221','12223332221','12233233221',
+            '01222222210','00122222100','00012221000','00001110000'
+        ];
+        for (const side of [-1, 1]) {
+            const palette = ['', '#132144', side < 0 ? '#2766cd' : '#ce3439', side < 0 ? '#affaff' : '#ffdf60'];
+            crest.forEach((row, y) => {
+                for (let x = 0; x < row.length; x++) {
+                    if (row[x] === '0') continue;
+                    ctx.fillStyle = palette[row[x]];
+                    ctx.fillRect(144 + side * 85 + x * 3, 94 + y * 3, 3, 3);
+                }
+            });
+        }
+        for (let x = 103; x < 216; x += 7) {
+            ctx.fillStyle = '#fff6e3';
+            ctx.fillRect(x, 111, 3, 1);
+        }
         drawText('BLUE LINE', 92, 28, '#ffe56a', 3);
         drawText('16-BIT ICE HOCKEY', 86, 56, '#9ec0ff', 1);
         drawText('FROST  VS  CINDER', 104, 96, '#16306a', 1);

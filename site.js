@@ -781,6 +781,18 @@
             rc.closePath(); rc.fill();
         }
 
+        // Alternating stepped rosettes on the rug's selvedge.
+        for (let i = 0; i < 30; i++) {
+            const rosette = (x, y) => {
+                rc.fillStyle = i % 2 ? '#e1bd80' : '#d9784d';
+                rc.fillRect(x - 7, y - 3, 14, 6);
+                rc.fillRect(x - 3, y - 7, 6, 14);
+                rc.fillStyle = '#422c37';
+                rc.fillRect(x - 2, y - 2, 4, 4);
+            };
+            for (const x of [14, 498]) rosette(x, 30 + i * 20);
+            if (i < 24) for (const y of [14, 626]) rosette(26 + i * 20, y);
+        }
         // Fine pile texture over the whole rug so it reads as woven fiber
         rc.globalAlpha = 0.05;
         for (let i = 0; i < 5200; i++) {
@@ -3440,7 +3452,7 @@
         const forestTreeTrunks = [];
         for (let i = 0; i < 26; i++) {
             const a = (i / 26) * Math.PI * 2 + Math.random() * 0.4;
-            const r = 6.8 + Math.random() * 2.2;
+            const r = 9.6 + Math.random() * 2.2;
             forestTreeTrunks.push(pine(Math.sin(a) * r, Math.cos(a) * r, 0.9 + Math.random() * 1.3));
         }
 
@@ -3728,6 +3740,26 @@
             northPoleGroup.add(hill);
         });
 
+        // Two translucent curtains of light behind the snowy ridgeline.
+        {
+            const cv = mkCanvas(2048, 384), g = cv.getContext('2d');
+            for (let x = 0; x < cv.width; x++) {
+                for (let layer = 0; layer < 2; layer++) {
+                    const y = 206 + 62 * Math.sin(x * .014 + layer * 2) + 25 * Math.cos(x * .032);
+                    const ribbon = g.createLinearGradient(0, y - 168, 0, y + 16);
+                    ribbon.addColorStop(0, 'transparent');
+                    ribbon.addColorStop(.87, layer ? '#46efcc' : '#9470fe');
+                    ribbon.addColorStop(1, 'transparent');
+                    g.globalAlpha = .23 + .08 * Math.cos(x * .39) + .08 * Math.sin(x * .08);
+                    g.fillStyle = ribbon;
+                    g.fillRect(x, 0, 1, cv.height);
+                }
+            }
+            const aurora = npAdd(new THREE.Mesh(new THREE.PlaneGeometry(60, 9),
+                new THREE.MeshBasicMaterial({ map: asTex(cv), transparent: true, depthWrite: false, fog: false })));
+            aurora.position.set(24, 4, -4);
+        }
+
         // Moon
         const moon = npAdd(new THREE.Mesh(new THREE.CircleGeometry(0.7, 24), npMat(0xfff6d2, 0xfff3c4, 0.35)));
         moon.position.set(8.5, 5.4, -3.2);
@@ -4013,7 +4045,7 @@
             const minX = npViewW / 2 - 0.2;
             const maxX = 47.4 - npViewW / 2;
             const want = THREE.MathUtils.clamp(npX + 1.2, minX, Math.max(minX, maxX));
-            npCamX += (want - npCamX) * Math.min(1, dt * 4);
+            npCamX += (want - npCamX) * (dt === 0 ? 1 : Math.min(1, dt * 4));
             npOrtho.position.set(npCamX, 1.55, 12);
             npOrtho.lookAt(npCamX, 1.55, 0);
 
@@ -4031,7 +4063,7 @@
             }
         }
 
-        function npFrameCamera() { npPlayStep(0, 0); }
+        function npFrameCamera() { npPlayStep(0, 0, 0); }
         addTarget = riverGroup;
 
         // ═══════════════════════════════
@@ -9204,6 +9236,16 @@
                 1 + Math.random() * 4, 0.5 + Math.random() * 2, Math.random() * 3, 0, Math.PI * 2);
             htTrailPaint.fill();
         }
+        // Staggered beagle tracks, worn into the trail texture.
+        htTrailPaint.fillStyle = 'rgba(55,32,22,.52)';
+        for (let i = 0; i < 6; i++) {
+            const x = 112 + (i % 2) * 22 + 12 * Math.sin(i), y = 20 + i * 42;
+            for (const [dx, dy, r] of [[0, 3, 6], [-7, -2, 2], [-3, -6, 2.5], [3, -6, 2.5], [7, -2, 2]]) {
+                htTrailPaint.beginPath();
+                htTrailPaint.arc(x + dx, y + dy, r, 0, Math.PI * 2);
+                htTrailPaint.fill();
+            }
+        }
         const htTrailTex = asTex(htTrailCv, 1, 1);
         const htPathN = 160, htPathPos = [], htPathUV = [], htPathCol = [], htPathIdx = [];
         const htEdgeCol = new THREE.Color(0x857257), htMidCol = new THREE.Color(0xc1aa81);
@@ -10797,6 +10839,180 @@
         const shopSkyDusk = new THREE.Color(0x243456);
         const shopSky = new THREE.Color();
 
+        // Small scenery uses one instanced draw per shape and world. Keep the
+        // scatter independent of the random stream used by the animations.
+        {
+            let seed = 24631;
+            const rand = () => (seed = Math.imul(seed, 16807) >>> 0) / 4294967296;
+            const pebble = new THREE.IcosahedronGeometry(1, 0);
+            const stalk = new THREE.CylinderGeometry(0.82, 1, 1, 7);
+            const brick = new THREE.BoxGeometry();
+            const point = new THREE.ConeGeometry(1, 1, 6);
+            const matte = new THREE.MeshStandardMaterial({ roughness: 0.86, flatShading: true });
+            const glow = new THREE.MeshBasicMaterial();
+            const stamp = new THREE.Object3D();
+            function scatter(parent, geometry, populate, material = matte) {
+                const parts = [];
+                populate((color, x, y, z, w, h, d, tilt = 0, yaw = 0) => {
+                    stamp.position.set(x, y, z);
+                    stamp.scale.set(w, h, d);
+                    stamp.rotation.set(0, yaw, tilt, 'YXZ');
+                    stamp.updateMatrix();
+                    parts.push([stamp.matrix.clone(), new THREE.Color(color)]);
+                });
+                const mesh = new THREE.InstancedMesh(geometry, material, parts.length);
+                parts.forEach(([matrix, color], i) => {
+                    mesh.setMatrixAt(i, matrix);
+                    mesh.setColorAt(i, color);
+                });
+                mesh.receiveShadow = material === matte;
+                parent.add(mesh);
+            }
+
+            // Mossy islands, shelf-like caps and cream speckles.
+            scatter(forestGroup, pebble, add => {
+                for (let i = 0; i < 19; i++) {
+                    const angle = i * 2.4, r = 2.5 + rand() * 3.6;
+                    const x = Math.cos(angle) * r, z = Math.sin(angle) * r;
+                    for (let j = 0; j < 9; j++) {
+                        add(j % 2 ? 0x374d26 : 0x44592a, x + rand() * .7 - .35, .01,
+                            z + rand() * .45 - .22, .18, .065, .15, 0, j);
+                    }
+                    for (let k = 0; k < 5; k++) {
+                        const u = x + rand() * .6 - .3, v = z + rand() * .44 - .22;
+                        const h = .09 + rand() * .14;
+                        add(0xffdeb0, u, .05 + h / 2, v, .04, h * .78, .04);
+                        add(i % 2 ? 0xcf4324 : 0xf49337, u, .08 + h, v, h * .61, h * .36, h * .61);
+                        add(0xffedc6, u + .02, .08 + h * 1.29, v, .024, .015, .024);
+                    }
+                }
+            });
+
+            // Blue refraction bands and icicles along the platform faces.
+            scatter(northPoleGroup, point, add => {
+                for (const { l, r, t, b, ice } of npSolids) {
+                    for (let x = l + .1; x < r - .05; x += .14) {
+                        const h = Math.min(t - b, .12 + rand() * .38);
+                        add(ice ? 0x65b7da : 0xb7ddf9, x, t - h / 2, .46, .105, h, .058, Math.PI);
+                        add(0xf4ffff, x, t - h * .28, .49, .086, h * .52, .04, Math.PI);
+                    }
+                }
+            });
+
+            scatter(riverGroup, stalk, add => {
+                for (let i = 0; i < 112; i++) {
+                    const z = rand() * 12 - 4;
+                    const x = i % 2 ? rvLeft(z) - rand() * .35 : rvRight(z) + rand() * .35;
+                    const y = rivH(x, z), h = .35 + rand() * .66;
+                    add(0x77833b, x, y + h * .5, z, .014, h, .014);
+                    add(0x813e25, x, y + h, z, .042, .21, .042);
+                    add(0xd9bc7d, x, y + h + .12, z, .011, .05, .011);
+                }
+            });
+
+            // Lavender spires in loose drifts around the hives.
+            scatter(apiaryGroup, pebble, add => {
+                for (let i = 0; i < 24; i++) {
+                    const x = Math.sin(i * 2.4) * (2.6 + rand() * 3);
+                    const z = Math.cos(i * 2.4) * (2.3 + rand() * 2);
+                    for (let k = 0; k < 16; k++) {
+                        const u = x + rand() * 1.35, v = z + rand() * .84;
+                        if (Math.hypot(u, v) < 2) continue;
+                        const h = .15 + rand() * .32;
+                        add(0x537845, u, h / 2, v, .026, h * .6, .024);
+                        add(k % 3 ? 0x865bbe : 0xd8adff, u, h, v, .047, .11, .047);
+                        add(0xffdf93, u, h + .09, v, .022, .027, .022);
+                    }
+                }
+            });
+
+            // Candle bags with punched faces along both curbs.
+            for (const lit of [false, true]) {
+                scatter(tillsonGroup, brick, add => {
+                    for (const side of [-1, 1]) for (let z = -28; z < 16; z += 1.8) {
+                        const x = side * (TL.half + .12);
+                        if (lit) {
+                            add(0xffb640, x, .33, z, .23, .34, .23);
+                            add(0xffe5a0, x, .5, z, .24, .025, .24);
+                        } else {
+                            for (const offset of [-.05, .05])
+                                add(0x472033, x - side * .117, .38, z + offset, .01, .05, .035);
+                            add(0x472033, x - side * .117, .27, z, .01, .034, .12);
+                        }
+                    }
+                }, lit ? glow : matte);
+            }
+
+            // Striated basalt outcrops at the edge of the landing pad.
+            scatter(recallGroup, stalk, add => {
+                for (const [x, z] of [[5, 3], [-6, 4], [7, -5], [-8, -3], [3, 8]]) {
+                    for (let i = 0; i < 24; i++) {
+                        const u = x + rand() * 2, v = z + rand() * 1.3;
+                        const h = .22 + rand() ** 2 * 1.34, y = rcH(u, v);
+                        add(0x583336, u, y + h / 2 - .1, v, .21, h + .2, .21);
+                        add(0xef8852, u, y + h, v, .18, .07, .18);
+                    }
+                }
+            });
+
+            // Bundles of cut hay, with two dark binding straps per bale.
+            scatter(pastureGroup, brick, add => {
+                for (const [x, z] of [[-5, -1], [5, -2], [8, -8], [-8, -5]]) {
+                    for (const [dx, y] of [[-.68, .31], [.68, .31], [0, .93]]) {
+                        for (let i = 0; i < 10; i++)
+                            add(i % 2 ? 0xd39b44 : 0xeab955, x + dx, y + i * .061 - .275, z, 1.28 + rand() * .07, .065, .77 + rand() * .05);
+                        for (const offset of [-.36, .36])
+                            add(0x745637, x + dx + offset, y, z, .045, .624, .83);
+                    }
+                }
+            });
+
+            // Inlaid floor pieces. Paint once, then let the scene lights and
+            // moving shadows fall across the woven and printed surfaces.
+            function mat(parent, x, z, w, d, base, edge, ink, label) {
+                const cv = mkCanvas(768, 384), g = cv.getContext('2d');
+                g.fillStyle = base;
+                g.fillRect(0, 0, 768, 384);
+                for (const pad of [12, 25, 48]) {
+                    g.strokeStyle = pad === 25 ? edge : ink;
+                    g.lineWidth = pad === 25 ? 12 : 4;
+                    g.strokeRect(pad, pad, 768 - 2 * pad, 384 - 2 * pad);
+                }
+                if (label) {
+                    g.textAlign = 'center';
+                    g.fillStyle = ink;
+                    g.font = '900 78px sans-serif';
+                    g.fillText(label, 384, 219, 560);
+                    for (let i = 0; i < 3; i++) {
+                        g.fillStyle = ['#ff655b', '#ffbd40', '#47cec6'][i];
+                        for (const y of [96, 280]) g.fillRect(172 + 142 * i, y, 138, 13);
+                    }
+                } else {
+                    for (let i = 0; i < 5; i++) {
+                        g.save();
+                        g.translate(128 + i * 128, 192);
+                        g.scale(.65, 1.25);
+                        g.rotate(Math.PI / 4);
+                        for (const r of [70, 52, 35, 14]) {
+                            g.fillStyle = r === 70 || r === 14 ? ink : r === 52 ? edge : base;
+                            g.fillRect(-r, -r, 2 * r, 2 * r);
+                        }
+                        g.restore();
+                    }
+                }
+                speckle(g, 768, 384, 24000, .2, '#fff0cf', '#201327');
+                const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d),
+                    new THREE.MeshStandardMaterial({ map: asTex(cv), roughness: .93 }));
+                mesh.rotation.x = -Math.PI / 2;
+                mesh.position.set(x, .009, z);
+                mesh.receiveShadow = true;
+                parent.add(mesh);
+            }
+            mat(shopGroup, 0, -.35, 4.6, 2.65, '#78372e', '#324453', '#edbe76');
+            mat(tavernGroup, 0, -.25, 4, 2.5, '#225151', '#9a4030', '#efc686');
+            mat(videoGroup, -.4, 3.3, 3.2, 1.4, '#162859', '#bf3257', '#ffeda7', 'REWIND');
+        }
+
         addTarget = scene; // ── shared lights ──
 
         // Hemisphere: sky color tints down from above, ground color up from below
@@ -10972,6 +11188,16 @@
             controls.maxPolarAngle = th === 'room' ? 1.48 : (th === 'recall' || th === 'video') ? 1.43 : Math.PI*0.8;
             controls.minAzimuthAngle = th === 'room' ? -0.15 : th === 'video' ? -0.65 : -Infinity;
             controls.maxAzimuthAngle = th === 'room' ? 1.35 : th === 'video' ? 1.15 : Infinity;
+            if (th !== 'northPole' && theme === 'northPole' && npCamSave.active) {
+                camera.fov = npCamSave.fov;
+                camera.updateProjectionMatrix();
+                camera.position.copy(npCamSave.pos);
+                controls.target.copy(npCamSave.tgt);
+                npCamSave.active = false;
+                controls.enabled = true;
+                controls.autoRotate = !prefersReducedMotion();
+                controls.update();
+            }
             if (th !== 'river' && rvSavedCamera.active) {
                 camera.position.copy(rvSavedCamera.position); controls.target.copy(rvSavedCamera.target);
                 rvSavedCamera.active = false; controls.update();
@@ -11062,14 +11288,11 @@
                 npCamSave.active = true;
                 npResetPlayer();
             }
-            if (th !== 'northPole' && theme === 'northPole' && npCamSave.active) {
-                camera.fov = npCamSave.fov;
-                camera.updateProjectionMatrix();
-                camera.position.copy(npCamSave.pos);
-                controls.target.copy(npCamSave.tgt);
-                npCamSave.active = false;
-                controls.enabled = true;
-                controls.autoRotate = !prefersReducedMotion();
+            if (th !== theme && (th === 'forest' || th === 'apiary' || th === 'tavern')) {
+                const portrait = camera.aspect < .8;
+                controls.target.set(0, 1.05, -.6);
+                if (th === 'tavern') camera.position.set(2.8, 2.42, portrait ? 10 : 7.2);
+                else camera.position.set(3.65, portrait ? 5.6 : 3.35, portrait ? 7 : 5.65);
                 controls.update();
             }
             theme = th;
@@ -11176,6 +11399,7 @@
             }
             worldBtns.forEach(w => {
                 const on = w.dataset.world === th;
+                if (on) document.getElementById('ui').style.setProperty('--accent', getComputedStyle(w).getPropertyValue('--wc'));
                 w.classList.toggle('active', on);
                 w.setAttribute('aria-pressed', on ? 'true' : 'false');
             });
@@ -11201,7 +11425,8 @@
                 ? 'click a horse or the gate &nbsp;·&nbsp; clark comes to look'
                 : isShop
                 ? 'click a pedal for the price &nbsp;·&nbsp; click the amp and clark looks over'
-                : hint.dataset.orbit;
+                : isRoom ? hint.dataset.orbit
+                : 'drag to orbit &nbsp;·&nbsp; scroll to zoom &nbsp;·&nbsp; pet clark &nbsp;·&nbsp; click the monitor';
             refreshTouchHint(th);
             renderer.domElement.setAttribute('aria-label', isHockey
                 ? 'Blue Line. A 16-bit ice hockey game. Enter to start, arrows to skate, Z to shoot, X to pass, C to check, Tab to switch.'
@@ -14153,11 +14378,11 @@
 
                 const hearth = params.lampBrightness;
                 const flick2 = Math.sin(t * 11) * 0.16 + Math.sin(t * 23.7) * 0.10 + Math.sin(t * 5.3) * 0.09;
-                hemiLight.intensity = (1.5 + hearth * 0.75) * b;
-                hemiLight.color.setHex(0x9a6a3e);
+                hemiLight.intensity = (2.3 + hearth * 1.15) * b;
+                hemiLight.color.setHex(0xd49a65);
                 hemiLight.groundColor.setHex(0x2c1a0a);
                 fillLight.intensity = 0.7 * b;
-                fillLight.color.setHex(0xb06a30);
+                fillLight.color.setHex(0xffb471);
                 for (const s of tvSconces) s.intensity = (0.95 + hearth * 0.45) * b;
                 hearthLight.intensity = Math.max(0.1, (1.7 + flick2) * hearth * 2.6) * b;
                 hearthLight2.intensity = Math.max(0.05, (0.8 + flick2 * 1.4) * hearth * 1.8) * b;
