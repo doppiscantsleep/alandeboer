@@ -222,6 +222,7 @@
         .world[data-world="shop"]      { --wc: #e08a3a; }
         .world[data-world="hockey"]    { --wc: #7ec8ff; }
         .world[data-world="coldFront"] { --wc: #ff8a4a; }
+        .world[data-world="win31"]     { --wc: #3aa0a0; }
         .world[data-world="beach"]     { --wc: #2ec8b8; }
 
         .ctrl-sep {
