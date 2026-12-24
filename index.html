@@ -4,11 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>alandeboer.computer</title>
-    <meta name="description" content="A tiny universe where Alan is always at his desk — fourteen worlds to wander, from a neon room to a Christmas north pole to a 16-bit ice rink and a snowy street brawl. One house beagle named Clark.">
+    <meta name="description" content="A tiny universe where Alan is always at his desk — fifteen worlds to wander, from a neon room to a Christmas north pole to a 16-bit ice rink, a snowy street brawl, and a Windows for Workgroups 3.11 desktop. One house beagle named Clark.">
     <meta name="theme-color" content="#0a0e1e">
     <link rel="canonical" href="https://alandeboer.computer/">
     <meta property="og:title" content="alandeboer.computer">
-    <meta property="og:description" content="A tiny universe where Alan is always at his desk — fourteen worlds to wander, one house beagle named Clark.">
+    <meta property="og:description" content="A tiny universe where Alan is always at his desk — fifteen worlds to wander, one house beagle named Clark.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://alandeboer.computer/">
     <meta property="og:image" content="https://alandeboer.computer/og.jpg">
@@ -18,18 +18,19 @@
     <meta property="og:image:alt" content="Four scenes from alandeboer.computer: a desk at night, a river dam, a stone room, and a video store.">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="alandeboer.computer">
-    <meta name="twitter:description" content="A tiny universe where Alan is always at his desk — fourteen worlds to wander, one house beagle named Clark.">
+    <meta name="twitter:description" content="A tiny universe where Alan is always at his desk — fifteen worlds to wander, one house beagle named Clark.">
     <meta name="twitter:image" content="https://alandeboer.computer/og.jpg">
     <meta name="twitter:image:alt" content="Four scenes from alandeboer.computer: a desk at night, a river dam, a stone room, and a video store.">
     <link rel="icon" href="/favicon.ico" sizes="48x48">
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="stylesheet" href="/site.css">
+    <link rel="stylesheet" href="/win31.css">
 </head>
 <body>
     <main id="ui">
         <h1 id="site-name">alandeboer.computer</h1>
-        <p class="sr-only">A tiny universe where Alan is always at his desk — fourteen worlds to wander, from a neon room to a Christmas north pole to a 16-bit ice rink and a snowy street brawl. One house beagle named Clark.</p>
+        <p class="sr-only">A tiny universe where Alan is always at his desk — fifteen worlds to wander, from a neon room to a Christmas north pole to a 16-bit ice rink, a snowy street brawl, and a Windows for Workgroups 3.11 desktop. One house beagle named Clark.</p>
         <div id="hint">drag to orbit &nbsp;·&nbsp; scroll to zoom &nbsp;·&nbsp; pet clark &nbsp;·&nbsp; click monitor, guitar, window, lights or rack</div>
         <div id="controls">
             <div class="panel-title">lighting</div>
@@ -74,7 +75,9 @@
             <button type="button" class="world" data-world="shop" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3H19V21H5Z M8 7H9 M12 7H13 M16 7H17 M8 11H16 M10 16A2 2 0 1 1 14 16A2 2 0 1 1 10 16"/></svg>the shop</button>
             <button type="button" class="world" data-world="hockey" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3L12 17H21L20 21H10L3 10 M16 12H20V14H16Z"/></svg>blue line</button>
             <button type="button" class="world" data-world="coldFront" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V11L6 8L9 4H15L18 8L16 11V20Z M9 11H15 M12 4V2 M7 14H4 M20 14H17"/></svg>cold front</button>
+            <button type="button" class="world" data-world="win31" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4H21V18H3Z M3 8H21 M6 6H7 M9 6H10 M8 12H12V16H8Z M13 12H17V16H13Z"/></svg>win 3.11</button>
         </nav>
+        <div id="win31-root" aria-hidden="true"></div>
         <div id="hockey-stage" class="hidden" aria-hidden="true">
             <canvas id="hockey-canvas" width="320" height="224" aria-label="Blue Line, a 16-bit ice hockey game"></canvas>
         </div>
@@ -154,6 +157,7 @@
 
     <script src="/hockey.js"></script>
     <script src="/coldfront.js"></script>
+    <script src="/win31.js"></script>
     <script type="module" src="/site.js"></script>
 </body>
 </html>
