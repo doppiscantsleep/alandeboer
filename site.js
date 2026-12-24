@@ -2640,10 +2640,11 @@
                         'pasture.world': mkFile('The Pasture — Blade, Frank, Murray, and Tilly. Click the gate and Clark comes to the fence.'),
                         'shop.world': mkFile('The Shop — a December bench of used gear. Click a pedal for the price. Click the amp and Clark looks over.'),
                         'hockey.world': mkFile('Blue Line — a 16-bit ice hockey rink. Arrows to skate, Z to shoot, X to pass, C to check, Tab to switch.'),
+                        'coldfront.world': mkFile('Cold Front — a 16-bit street brawl. Arrows to move, Z to punch, X to kick, C to jump.'),
                     }),
                     projects: mkDir({
                         'alandeboer.computer': mkDir({
-                            'README.md': mkFile('A three.js site with 13 worlds, a 16-bit hockey rink, and a beagle named Clark.\nBuilt in the browser, no build step, no backend.'),
+                            'README.md': mkFile('A three.js site with 14 worlds, a 16-bit hockey rink, a street brawl, and a beagle named Clark.\nBuilt in the browser, no build step, no backend.'),
                         }),
                     }),
                 }),
@@ -2681,6 +2682,7 @@
             blade: 'pasture', frank: 'pasture', murray: 'pasture', tilly: 'pasture',
             shop: 'shop', gear: 'shop', used: 'shop', pedals: 'shop',
             hockey: 'hockey', rink: 'hockey', blueline: 'hockey', ice: 'hockey',
+            coldfront: 'coldFront', street: 'coldFront', brawl: 'coldFront', reed: 'coldFront',
         };
         const manPages = {
             ls: 'list directory contents', cd: 'change the working directory',
@@ -2723,7 +2725,7 @@
                     break;
                 case 'worlds':
                     termEcho('room · forest · northpole · river · apiary', '#79c0ff');
-                    termEcho('tavern · video · tillson · recall · hunt · pasture · shop · hockey', '#79c0ff');
+                    termEcho('tavern · video · tillson · recall · hunt · pasture · shop · hockey · coldfront', '#79c0ff');
                     termEcho('switch with: theme <name>', '#5a6373');
                     break;
                 case 'theme': {
@@ -3193,6 +3195,7 @@
             if (th === 'pasture') return 'drag to look around<br>pinch to zoom<br>tap a horse, or the gate, and clark comes over';
             if (th === 'shop') return 'drag to look around<br>pinch to zoom<br>tap a pedal for the price, or tap the amp';
             if (th === 'hockey') return 'skate with the pad<br>shoot, pass, check, switch<br>start drops the puck';
+            if (th === 'coldFront') return 'move with the pad<br>punch, kick, jump<br>start walks the street';
             if (th === 'room') return 'drag to look around<br>pinch to zoom<br>tap clark, his bed, the monitor, the guitar, the window, the lights, or the rack';
             return 'drag to look around<br>pinch to zoom<br>tap clark, or anything with a little life in it';
         };
@@ -11143,6 +11146,7 @@
             apiary: 'apiary', tavern: 'tavern', video: 'video', tillson: 'tillson',
             recall: 'recall', hunt: 'hunt', pasture: 'pasture', shop: 'shop',
             hockey: 'hockey',
+            coldFront: 'coldfront',
         };
         const HASH_TO_THEME = {
             room: 'room', forest: 'forest', woods: 'forest',
@@ -11155,6 +11159,7 @@
             blade: 'pasture', frank: 'pasture', murray: 'pasture', tilly: 'pasture',
             shop: 'shop', gear: 'shop', used: 'shop', pedals: 'shop',
             hockey: 'hockey', rink: 'hockey', blueline: 'hockey', ice: 'hockey',
+            coldfront: 'coldFront', street: 'coldFront', brawl: 'coldFront', reed: 'coldFront',
         };
         const hashSlug = () => {
             const raw = location.hash.startsWith('#') ? location.hash.slice(1) : '';
@@ -11267,11 +11272,12 @@
                 controls.maxDistance = 36;
                 shopOpeningCamera();
             }
-            if (th === 'hockey' && theme !== 'hockey') {
+            const overlayGame = name => name === 'hockey' || name === 'coldFront';
+            if (overlayGame(th) && !overlayGame(theme)) {
                 controls.enabled = false;
                 controls.autoRotate = false;
             }
-            if (th !== 'hockey' && theme === 'hockey') {
+            if (!overlayGame(th) && overlayGame(theme)) {
                 controls.enabled = true;
                 controls.autoRotate = !prefersReducedMotion();
             }
@@ -11311,6 +11317,8 @@
             const isPasture   = th === 'pasture';
             const isShop      = th === 'shop';
             const isHockey    = th === 'hockey';
+            const isColdFront = th === 'coldFront';
+            const isCart      = isHockey || isColdFront;
             const isBeach     = th === 'beach';
             roomGroup.visible      = isRoom;
             forestGroup.visible    = isForest;
@@ -11328,7 +11336,8 @@
             shopGroup.visible      = isShop;
             beachGroup.visible     = isBeach;
             if (window.AlanHockey) window.AlanHockey.setActive(isHockey);
-            renderer.domElement.style.visibility = isHockey ? 'hidden' : '';
+            if (window.AlanColdFront) window.AlanColdFront.setActive(isColdFront);
+            renderer.domElement.style.visibility = isCart ? 'hidden' : '';
             document.getElementById('time-row').classList.toggle('hidden', isRoom || isSP || isTavern || isVideo);
             document.getElementById('color-row').classList.toggle('hidden', !isRoom);
             document.getElementById('lamp-tint-row').classList.toggle('hidden', !isRoom);
@@ -11389,6 +11398,8 @@
                 document.getElementById('time-slider').value = 0.32;
             } else if (isHockey) {
                 document.getElementById('lamp-label').textContent = 'lamp';
+            } else if (isColdFront) {
+                document.getElementById('lamp-label').textContent = 'lamp';
             } else if (isBeach) {
                 document.getElementById('lamp-label').textContent = 'torches';
                 document.getElementById('time-label').textContent = 'time';
@@ -11404,6 +11415,7 @@
                 w.setAttribute('aria-pressed', on ? 'true' : 'false');
             });
             revealActiveWorld(false);
+            requestAnimationFrame(() => revealActiveWorld(true));
             document.getElementById('sound-btn').classList.remove('hidden');
             // the module interior is tight — keep the camera inside its hull
             controls.maxDistance = isSP ? 3.0 : isTillson ? 50 : (isRecall || isPasture) ? 42 : isShop ? 36 : (isHunt || isBeach || isRiver || isVideo) ? 38 : 22;
@@ -11415,12 +11427,15 @@
             if (camera.far !== wantFar) { camera.far = wantFar; camera.updateProjectionMatrix(); }
             document.getElementById('ui').classList.toggle('np-mode', isNP);
             document.getElementById('ui').classList.toggle('hk-mode', isHockey);
+            document.getElementById('ui').classList.toggle('cf-mode', isColdFront);
             const hint = document.getElementById('hint');
             if (!hint.dataset.orbit) hint.dataset.orbit = hint.innerHTML;
             hint.innerHTML = isNP
                 ? 'arrows or a/d to walk &nbsp;·&nbsp; space to jump'
                 : isHockey
                 ? 'enter to start &nbsp;·&nbsp; arrows to skate &nbsp;·&nbsp; z shoot &nbsp;·&nbsp; x pass &nbsp;·&nbsp; c check &nbsp;·&nbsp; tab switch'
+                : isColdFront
+                ? 'enter to start &nbsp;·&nbsp; arrows to move &nbsp;·&nbsp; z punch &nbsp;·&nbsp; x kick &nbsp;·&nbsp; c jump'
                 : isPasture
                 ? 'click a horse or the gate &nbsp;·&nbsp; clark comes to look'
                 : isShop
@@ -11430,6 +11445,8 @@
             refreshTouchHint(th);
             renderer.domElement.setAttribute('aria-label', isHockey
                 ? 'Blue Line. A 16-bit ice hockey game. Enter to start, arrows to skate, Z to shoot, X to pass, C to check, Tab to switch.'
+                : isColdFront
+                ? 'Cold Front. A 16-bit street brawler. Enter to start, arrows to move, Z to punch, X to kick, C to jump.'
                 : isPasture
                 ? 'The pasture. Blade, Frank, Murray, and Tilly. Click a horse, or click the gate and Clark comes to the fence.'
                 : isShop
@@ -11442,7 +11459,7 @@
                 controls.autoRotate = false;
                 npFrameCamera();
             }
-            if (isHockey) {
+            if (isCart) {
                 controls.enabled = false;
                 controls.autoRotate = false;
             }
@@ -12407,6 +12424,21 @@
                 g.fillRect(206, 136, 10, 14);
                 g.fillStyle = '#111';
                 g.fillRect(198, 130, 5, 3);
+            }],
+            ['coldFront', 'cold front', g => {
+                g.fillStyle = '#1a2438';
+                g.fillRect(150, 88, 100, 88);
+                g.fillStyle = '#2a3348';
+                g.fillRect(150, 140, 100, 36);
+                g.fillStyle = '#d8e4f0';
+                g.fillRect(150, 140, 100, 3);
+                g.fillStyle = '#2ec8c0';
+                g.fillRect(176, 118, 10, 18);
+                g.fillStyle = '#c45a28';
+                g.fillRect(206, 122, 10, 16);
+                g.fillStyle = '#f0d878';
+                g.fillRect(162, 104, 8, 8);
+                g.fillRect(228, 108, 8, 8);
             }],
         ];
         const dreamPainted = dreamCards.map((card, i) => paintDream(card[1], dreamCards[i][2]));
@@ -15679,11 +15711,11 @@
                 traceEl.classList.toggle('hidden', monZoom || lapZoom || theme !== 'room');
                 if (theme !== 'room' || wallT > rmTraceT0 + hopSpan + 6.4) endTrace();
             }
-            const showDesk = theme !== 'northPole' && theme !== 'hockey';
+            const showDesk = theme !== 'northPole' && theme !== 'hockey' && theme !== 'coldFront';
             deskGroup.visible = showDesk;
             deskOccupant.visible = showDesk && !(monZoom || lapZoom || zoomSaved);
             dogGroup.visible = showDesk;
-            dustPoints.visible = theme !== 'northPole' && theme !== 'hockey';
+            dustPoints.visible = theme !== 'northPole' && theme !== 'hockey' && theme !== 'coldFront';
             if (monZoom && snakeActive) stepSnake(wallT);
             if (monZoom && invActive) { stepInvaders(wallT); stepInvBullets(wallT, wallDt); }
             if (wallT - monLastDraw > ((snakeActive || invActive) ? 0.05 : monZoom ? 0.2 : 0.5)) {
@@ -15751,7 +15783,7 @@
                 if (activeEffects[i](t, dt) === false) activeEffects.splice(i, 1);
             }
 
-            if (theme === 'hockey') {
+            if (theme === 'hockey' || theme === 'coldFront') {
                 controls.enabled = false;
             } else if (theme === 'northPole') {
                 controls.enabled = false;
@@ -15761,7 +15793,7 @@
                 if (controls.enabled) controls.update();
                 else camera.lookAt(controls.target);
             }
-            if (theme !== 'hockey') composer.render();
+            if (theme !== 'hockey' && theme !== 'coldFront') composer.render();
         }
 
         const npHold = (btn, key) => {
