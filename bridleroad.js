@@ -452,7 +452,7 @@
             return;
         }
         player.hp -= dmg;
-        player.inv = 0.95;
+        player.inv = 0.78;
         player.state = 'hurt';
         player.t = 0.32;
         player.vx = (player.x < fromX ? -1 : 1) * 90;
@@ -574,7 +574,7 @@
         spellT = 0.55;
         shake = 0.28;
         sfx.magic();
-        livingFoes().forEach(f => hitFoe(f, 3 + power, player.face * 18, 0.4));
+        livingFoes().forEach(f => hitFoe(f, 2 + power, player.face * 18, 0.35));
         shots = [];
     };
 
@@ -1008,8 +1008,19 @@
     };
 
     const fitCanvas = () => {
-        canvas.style.width = '320px';
-        canvas.style.height = '224px';
+        const narrow = window.innerWidth <= 960;
+        const top = narrow ? 152 : 188;
+        const bottom = narrow ? 188 : 16;
+        const scale = Math.max(1, Math.floor(Math.min(
+            (window.innerWidth - 20) / W,
+            (window.innerHeight - top - bottom) / H
+        )));
+        canvas.style.position = 'absolute';
+        canvas.style.left = '50%';
+        canvas.style.top = top + 'px';
+        canvas.style.transform = 'translateX(-50%)';
+        canvas.style.setProperty('width', W * scale + 'px', 'important');
+        canvas.style.setProperty('height', H * scale + 'px', 'important');
     };
 
     const consumeJust = () => {
