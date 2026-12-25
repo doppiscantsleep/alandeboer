@@ -15,7 +15,7 @@
         'on alandeboer.computer\r\n\r\n' +
         'Clark is still a beagle.\r\n' +
         'The horses are in the pasture.\r\n' +
-        'Blue Line and Cold Front are in the Games group.\r\n';
+        'Blue Line, Cold Front, and Yard Dash are in the Games group.\r\n';
 
     const FILES = {
         'C:\\': { type: 'dir', kids: ['ALAN', 'WINDOWS', 'DOS'] },
@@ -101,6 +101,9 @@
             box(12, 12, 4, 6, '#3d7dff'); box(18, 16, 4, 6, '#e23a32');
         } else if (kind === 'brawl') {
             box(3, 6, 26, 20, '#1a2438'); box(10, 14, 4, 8, '#2ec8c0'); box(18, 15, 4, 7, '#c45a28');
+        } else if (kind === 'yard') {
+            box(3, 6, 26, 20, '#3d4f7a'); box(3, 18, 26, 8, '#4a6a2c');
+            box(10, 14, 10, 6, '#ac6c36'); box(16, 12, 5, 5, '#efe8da'); box(12, 16, 6, 2, '#b42c20');
         } else if (kind === 'room') {
             box(4, 8, 24, 16, '#1a2240'); box(8, 12, 10, 8, '#7d9bff'); box(20, 18, 6, 4, '#c8a070');
         } else {
@@ -990,6 +993,7 @@
             { kind: 'mine', label: 'Minesweeper', fn: openMines },
             { kind: 'hockey', label: 'Blue Line', fn: () => host.goWorld('hockey') },
             { kind: 'brawl', label: 'Cold Front', fn: () => host.goWorld('coldFront') },
+            { kind: 'yard', label: 'Yard Dash', fn: () => host.goWorld('yardDash') },
             { kind: 'room', label: '3D Room', fn: () => host.goWorld('room') },
         ])));
         openWindow({
@@ -1027,6 +1031,7 @@
                         { kind: 'mine', label: 'Minesweeper', fn: openMines },
                         { kind: 'hockey', label: 'Blue Line', fn: () => host.goWorld('hockey') },
                         { kind: 'brawl', label: 'Cold Front', fn: () => host.goWorld('coldFront') },
+                        { kind: 'yard', label: 'Yard Dash', fn: () => host.goWorld('yardDash') },
                         { kind: 'room', label: '3D Room', fn: () => host.goWorld('room') },
                     ]) },
                 ]},
