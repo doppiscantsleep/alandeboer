@@ -15,6 +15,9 @@
 /yarddash.js
   Cache-Control: public, max-age=0, must-revalidate
 
+/bridleroad.js
+  Cache-Control: public, max-age=0, must-revalidate
+
 /win31.js
   Cache-Control: public, max-age=0, must-revalidate
 

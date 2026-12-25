@@ -223,6 +223,7 @@
         .world[data-world="hockey"]    { --wc: #7ec8ff; }
         .world[data-world="coldFront"] { --wc: #ff8a4a; }
         .world[data-world="yardDash"]  { --wc: #d6b44a; }
+        .world[data-world="bridleRoad"] { --wc: #d8a050; }
         .world[data-world="win31"]     { --wc: #3aa0a0; }
         .world[data-world="beach"]     { --wc: #2ec8b8; }
 
@@ -707,6 +708,88 @@
                 flex-direction: row;
             }
         }
+        #bridleroad-stage {
+            position: fixed;
+            inset: 0;
+            z-index: 3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            padding: 196px 24px 48px;
+            background: #1a1430;
+            pointer-events: none;
+        }
+        #bridleroad-stage.hidden { display: none; }
+        #bridleroad-canvas {
+            display: block;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            background: #1a1430;
+            box-shadow: 0 0 0 3px #5a4a28, 0 18px 50px rgba(0, 0, 0, 0.55);
+            width: 320px !important;
+            height: 224px !important;
+            max-width: none !important;
+            max-height: none !important;
+        }
+        #br-pad {
+            position: absolute;
+            left: calc(16px + env(safe-area-inset-left, 0px));
+            right: calc(16px + env(safe-area-inset-right, 0px));
+            bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+            display: none;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 12px;
+            z-index: 6;
+            pointer-events: none;
+        }
+        #ui.br-mode #br-pad { display: none; }
+        #ui.br-mode #controls { display: none; }
+        #ui.br-mode #hint { display: none; }
+        #ui.br-mode #touch-hint { display: none; }
+        #ui.br-mode #site-name { display: none; }
+        #ui.br-mode #worlds,
+        #ui.br-mode #tools,
+        #ui.br-mode #hint,
+        #ui.br-mode #br-pad { z-index: 8; }
+        .br-dpad, .br-actions { display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+        .br-mid, .br-actions { display: flex; gap: 6px; }
+        .br-actions { flex-wrap: wrap; justify-content: flex-end; max-width: 196px; }
+        #br-pad button {
+            pointer-events: all;
+            touch-action: none;
+            min-width: 58px;
+            min-height: 44px;
+            padding: 8px 10px;
+            border-radius: 12px;
+            border: 1px solid rgba(230, 190, 120, 0.38);
+            background: rgba(28, 20, 10, 0.86);
+            color: rgba(255, 240, 220, 0.94);
+            font-family: 'Quicksand', sans-serif;
+            font-size: 12px;
+            letter-spacing: 1px;
+            text-transform: lowercase;
+            cursor: pointer;
+        }
+        #br-attack { background: rgba(180, 90, 32, 0.88); }
+        #br-pad button:focus-visible {
+            outline: 2px solid rgba(255, 230, 180, 0.95);
+            outline-offset: 2px;
+        }
+        @media (pointer: coarse), (max-width: 960px) {
+            #ui.br-mode #br-pad { display: flex; }
+            #bridleroad-stage { padding: 72px 8px 168px; }
+            #ui.br-mode #hint { display: none; }
+        }
+        @media (max-width: 960px) {
+            #ui.br-mode #tools {
+                top: calc(74px + env(safe-area-inset-top, 0px));
+                bottom: auto;
+                right: calc(12px + env(safe-area-inset-right, 0px));
+                flex-direction: row;
+            }
+        }
         #np-pad {
             position: absolute;
             left: calc(16px + env(safe-area-inset-left, 0px));
@@ -950,7 +1033,7 @@
         #ui { --accent: #92baff; }
         #site-name { text-shadow: 0 1px 3px black, 0 0 8px #000; }
         #controls, #worlds, #touch-hint, #mobile-bar, #trace, #tools button,
-        #np-pad button, #hk-pad button, #cf-pad button, #yd-pad button {
+        #np-pad button, #hk-pad button, #cf-pad button, #yd-pad button, #br-pad button {
             background: linear-gradient(155deg, #202838ec, #0c101bea);
             border-color: color-mix(in srgb, var(--accent) 36%, #242b39);
             box-shadow: inset 0 1px #ffffff14, 0 5px 20px #05081040;
