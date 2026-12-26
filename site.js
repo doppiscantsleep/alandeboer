@@ -2643,11 +2643,12 @@
                         'coldfront.world': mkFile('Cold Front — a 16-bit street brawl. Arrows to move, Z to punch, X to kick, C to jump.'),
                         'yarddash.world': mkFile('Yard Dash — a 16-bit backyard run. Arrows to run, Z to jump, X to dash, Down to roll.'),
                         'bridleroad.world': mkFile('Bridle Road — a 16-bit pasture hack-and-slash. Arrows to move, Z to swing, X to jump or mount, C for magic.'),
+                        'saltline.world': mkFile('Salt Line — a 16-bit night road race. Arrows to steer, Up for gas, Down to brake, Z to kick, X for a draft burst.'),
                         'win31.world': mkFile('Windows for Workgroups 3.11 — a teal desktop, Program Manager, and a few working apps. File, Exit Windows returns to the room.'),
                     }),
                     projects: mkDir({
                         'alandeboer.computer': mkDir({
-                            'README.md': mkFile('A three.js site with 17 worlds, a 16-bit hockey rink, a street brawl, a backyard run, a pasture hack-and-slash, a Windows 3.11 desktop, and a beagle named Clark.\nBuilt in the browser, no build step, no backend.'),
+                            'README.md': mkFile('A three.js site with 18 worlds, a 16-bit hockey rink, a street brawl, a backyard run, a pasture hack-and-slash, a night road race, a Windows 3.11 desktop, and a beagle named Clark.\nBuilt in the browser, no build step, no backend.'),
                         }),
                     }),
                 }),
@@ -2688,6 +2689,7 @@
             coldfront: 'coldFront', street: 'coldFront', brawl: 'coldFront', reed: 'coldFront',
             yarddash: 'yardDash', yard: 'yardDash', dash: 'yardDash', clarkrun: 'yardDash',
             bridleroad: 'bridleRoad', bridle: 'bridleRoad', wren: 'bridleRoad',
+            saltline: 'saltLine', salt: 'saltLine', nell: 'saltLine',
             win31: 'win31', win311: 'win31', windows: 'win31', wfw: 'win31',
         };
         const manPages = {
@@ -2731,7 +2733,7 @@
                     break;
                 case 'worlds':
                     termEcho('room · forest · northpole · river · apiary', '#79c0ff');
-                    termEcho('tavern · video · tillson · recall · hunt · pasture · shop · hockey · coldfront · yarddash · bridleroad · win31', '#79c0ff');
+                    termEcho('tavern · video · tillson · recall · hunt · pasture · shop · hockey · coldfront · yarddash · bridleroad · saltline · win31', '#79c0ff');
                     termEcho('switch with: theme <name>', '#5a6373');
                     break;
                 case 'theme': {
@@ -3204,6 +3206,7 @@
             if (th === 'coldFront') return 'move with the pad<br>punch, kick, jump<br>start walks the street';
             if (th === 'yardDash') return 'run with the pad<br>jump, dash, roll<br>start hits the yard';
             if (th === 'bridleRoad') return 'move with the pad<br>axe, jump, magic<br>start takes the road';
+            if (th === 'saltLine') return 'steer with the pad<br>hold gas, tap brake<br>kick, draft, start';
             if (th === 'win31') return 'log on with OK<br>open a group, then an app<br>the world row still switches scenes';
             if (th === 'room') return 'drag to look around<br>pinch to zoom<br>tap clark, his bed, the monitor, the guitar, the window, the lights, or the rack';
             return 'drag to look around<br>pinch to zoom<br>tap clark, or anything with a little life in it';
@@ -11158,6 +11161,7 @@
             coldFront: 'coldfront',
             yardDash: 'yarddash',
             bridleRoad: 'bridleroad',
+            saltLine: 'saltline',
             win31: 'win31',
         };
         const HASH_TO_THEME = {
@@ -11174,6 +11178,7 @@
             coldfront: 'coldFront', street: 'coldFront', brawl: 'coldFront', reed: 'coldFront',
             yarddash: 'yardDash', yard: 'yardDash', dash: 'yardDash', clarkrun: 'yardDash',
             bridleroad: 'bridleRoad', bridle: 'bridleRoad', wren: 'bridleRoad', road: 'bridleRoad',
+            saltline: 'saltLine', salt: 'saltLine', nell: 'saltLine', nightride: 'saltLine',
             win31: 'win31', win311: 'win31', windows: 'win31', wfw: 'win31', workgroups: 'win31',
         };
         const hashSlug = () => {
@@ -11287,7 +11292,7 @@
                 controls.maxDistance = 36;
                 shopOpeningCamera();
             }
-            const overlayGame = name => name === 'hockey' || name === 'coldFront' || name === 'yardDash' || name === 'bridleRoad' || name === 'win31';
+            const overlayGame = name => name === 'hockey' || name === 'coldFront' || name === 'yardDash' || name === 'bridleRoad' || name === 'saltLine' || name === 'win31';
             if (overlayGame(th) && !overlayGame(theme)) {
                 controls.enabled = false;
                 controls.autoRotate = false;
@@ -11335,8 +11340,9 @@
             const isColdFront = th === 'coldFront';
             const isYardDash  = th === 'yardDash';
             const isBridle    = th === 'bridleRoad';
+            const isSalt      = th === 'saltLine';
             const isWin31     = th === 'win31';
-            const isCart      = isHockey || isColdFront || isYardDash || isBridle || isWin31;
+            const isCart      = isHockey || isColdFront || isYardDash || isBridle || isSalt || isWin31;
             const isBeach     = th === 'beach';
             roomGroup.visible      = isRoom;
             forestGroup.visible    = isForest;
@@ -11359,6 +11365,8 @@
             else if (isYardDash) ensureYardDash();
             if (window.AlanBridleRoad) window.AlanBridleRoad.setActive(isBridle);
             else if (isBridle) ensureBridleRoad();
+            if (window.AlanSaltLine) window.AlanSaltLine.setActive(isSalt);
+            else if (isSalt) ensureSaltLine();
             if (window.AlanWin31) window.AlanWin31.setActive(isWin31);
             renderer.domElement.style.visibility = isCart ? 'hidden' : '';
             document.getElementById('time-row').classList.toggle('hidden', isRoom || isSP || isTavern || isVideo);
@@ -11427,6 +11435,8 @@
                 document.getElementById('lamp-label').textContent = 'lamp';
             } else if (isBridle) {
                 document.getElementById('lamp-label').textContent = 'lamp';
+            } else if (isSalt) {
+                document.getElementById('lamp-label').textContent = 'lamp';
             } else if (isWin31) {
                 document.getElementById('lamp-label').textContent = 'lamp';
             } else if (isBeach) {
@@ -11459,6 +11469,7 @@
             document.getElementById('ui').classList.toggle('cf-mode', isColdFront);
             document.getElementById('ui').classList.toggle('yd-mode', isYardDash);
             document.getElementById('ui').classList.toggle('br-mode', isBridle);
+            document.getElementById('ui').classList.toggle('sl-mode', isSalt);
             document.getElementById('ui').classList.toggle('w31-mode', isWin31);
             const hint = document.getElementById('hint');
             if (!hint.dataset.orbit) hint.dataset.orbit = hint.innerHTML;
@@ -11472,6 +11483,8 @@
                 ? 'enter to start &nbsp;·&nbsp; arrows to run &nbsp;·&nbsp; z jump &nbsp;·&nbsp; x dash &nbsp;·&nbsp; down roll'
                 : isBridle
                 ? 'enter to start &nbsp;·&nbsp; arrows to move &nbsp;·&nbsp; z axe &nbsp;·&nbsp; x jump or mount &nbsp;·&nbsp; c magic'
+                : isSalt
+                ? 'enter to start &nbsp;·&nbsp; arrows to steer &nbsp;·&nbsp; up gas &nbsp;·&nbsp; down brake &nbsp;·&nbsp; z kick &nbsp;·&nbsp; x draft'
                 : isWin31
                 ? 'ok to log on &nbsp;·&nbsp; open a group &nbsp;·&nbsp; file, exit windows returns to the room'
                 : isPasture
@@ -11489,6 +11502,8 @@
                 ? 'Yard Dash. A 16-bit backyard run. Enter to start, arrows to run, Z to jump, X to dash, Down to roll.'
                 : isBridle
                 ? 'Bridle Road. A 16-bit pasture hack-and-slash. Enter to start, arrows to move, Z to swing, X to jump or mount, C for magic.'
+                : isSalt
+                ? 'Salt Line. A 16-bit night road race. Enter to start, arrows to steer, Up for gas, Down to brake, Z to kick, X for a draft burst.'
                 : isWin31
                 ? 'Windows for Workgroups 3.11. Log on, then open Program Manager apps. File, Exit Windows returns to the room.'
                 : isPasture
@@ -11547,6 +11562,23 @@
             }).then(api => {
                 if (theme === 'bridleRoad' && api) api.setActive(true);
             }).catch(() => { bridleRoadLoad = null; });
+        };
+        let saltLineLoad = null;
+        const ensureSaltLine = () => {
+            if (window.AlanSaltLine) {
+                if (theme === 'saltLine') window.AlanSaltLine.setActive(true);
+                return;
+            }
+            if (saltLineLoad) return;
+            saltLineLoad = new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = '/saltline.js';
+                s.onload = () => resolve(window.AlanSaltLine);
+                s.onerror = reject;
+                document.body.appendChild(s);
+            }).then(api => {
+                if (theme === 'saltLine' && api) api.setActive(true);
+            }).catch(() => { saltLineLoad = null; });
         };
         worldBtns.forEach(btn => btn.addEventListener('click', () => setTheme(btn.dataset.world)));
         if (window.AlanWin31) window.AlanWin31.bindHost({
@@ -12522,6 +12554,18 @@
                 g.fillRect(170, 120, 18, 14);
                 g.fillRect(194, 120, 18, 14);
                 g.fillRect(170, 140, 18, 12);
+            }],
+            ['saltLine', 'salt line', g => {
+                g.fillStyle = '#0c1020';
+                g.fillRect(150, 88, 100, 88);
+                g.fillStyle = '#c47848';
+                g.fillRect(150, 88, 100, 28);
+                g.fillStyle = '#3a4454';
+                g.fillRect(168, 116, 64, 60);
+                g.fillStyle = '#d8d0b0';
+                g.fillRect(196, 124, 6, 44);
+                g.fillStyle = '#c45a28';
+                g.fillRect(186, 148, 22, 12);
             }],
             ['bridleRoad', 'bridle road', g => {
                 g.fillStyle = '#1a1430';
@@ -15837,11 +15881,11 @@
                 traceEl.classList.toggle('hidden', monZoom || lapZoom || theme !== 'room');
                 if (theme !== 'room' || wallT > rmTraceT0 + hopSpan + 6.4) endTrace();
             }
-            const showDesk = theme !== 'northPole' && theme !== 'hockey' && theme !== 'coldFront' && theme !== 'yardDash' && theme !== 'bridleRoad' && theme !== 'win31';
+            const showDesk = theme !== 'northPole' && theme !== 'hockey' && theme !== 'coldFront' && theme !== 'yardDash' && theme !== 'bridleRoad' && theme !== 'saltLine' && theme !== 'win31';
             deskGroup.visible = showDesk;
             deskOccupant.visible = showDesk && !(monZoom || lapZoom || zoomSaved);
             dogGroup.visible = showDesk;
-            dustPoints.visible = theme !== 'northPole' && theme !== 'hockey' && theme !== 'coldFront' && theme !== 'yardDash' && theme !== 'bridleRoad' && theme !== 'win31';
+            dustPoints.visible = theme !== 'northPole' && theme !== 'hockey' && theme !== 'coldFront' && theme !== 'yardDash' && theme !== 'bridleRoad' && theme !== 'saltLine' && theme !== 'win31';
             if (monZoom && snakeActive) stepSnake(wallT);
             if (monZoom && invActive) { stepInvaders(wallT); stepInvBullets(wallT, wallDt); }
             if (wallT - monLastDraw > ((snakeActive || invActive) ? 0.05 : monZoom ? 0.2 : 0.5)) {
@@ -15909,7 +15953,7 @@
                 if (activeEffects[i](t, dt) === false) activeEffects.splice(i, 1);
             }
 
-            if (theme === 'hockey' || theme === 'coldFront' || theme === 'yardDash' || theme === 'bridleRoad' || theme === 'win31') {
+            if (theme === 'hockey' || theme === 'coldFront' || theme === 'yardDash' || theme === 'bridleRoad' || theme === 'saltLine' || theme === 'win31') {
                 controls.enabled = false;
             } else if (theme === 'northPole') {
                 controls.enabled = false;
@@ -15919,7 +15963,7 @@
                 if (controls.enabled) controls.update();
                 else camera.lookAt(controls.target);
             }
-            if (theme !== 'hockey' && theme !== 'coldFront' && theme !== 'yardDash' && theme !== 'bridleRoad' && theme !== 'win31') composer.render();
+            if (theme !== 'hockey' && theme !== 'coldFront' && theme !== 'yardDash' && theme !== 'bridleRoad' && theme !== 'saltLine' && theme !== 'win31') composer.render();
         }
 
         const npHold = (btn, key) => {

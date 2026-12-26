@@ -18,6 +18,9 @@
 /bridleroad.js
   Cache-Control: public, max-age=0, must-revalidate
 
+/saltline.js
+  Cache-Control: public, max-age=0, must-revalidate
+
 /win31.js
   Cache-Control: public, max-age=0, must-revalidate
 

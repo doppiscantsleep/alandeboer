@@ -4,11 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>alandeboer.computer</title>
-    <meta name="description" content="A tiny universe where Alan is always at his desk — seventeen worlds to wander, from a neon room to a Christmas north pole to a 16-bit ice rink, a snowy street brawl, a backyard run, a pasture hack-and-slash, and a Windows for Workgroups 3.11 desktop. One house beagle named Clark.">
+    <meta name="description" content="A tiny universe where Alan is always at his desk — eighteen worlds to wander, from a neon room to a Christmas north pole to a 16-bit ice rink, a snowy street brawl, a backyard run, a pasture hack-and-slash, a night road race, and a Windows for Workgroups 3.11 desktop. One house beagle named Clark.">
     <meta name="theme-color" content="#0a0e1e">
     <link rel="canonical" href="https://alandeboer.computer/">
     <meta property="og:title" content="alandeboer.computer">
-    <meta property="og:description" content="A tiny universe where Alan is always at his desk — seventeen worlds to wander, one house beagle named Clark.">
+    <meta property="og:description" content="A tiny universe where Alan is always at his desk — eighteen worlds to wander, one house beagle named Clark.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://alandeboer.computer/">
     <meta property="og:image" content="https://alandeboer.computer/og.jpg">
@@ -18,7 +18,7 @@
     <meta property="og:image:alt" content="Four scenes from alandeboer.computer: a desk at night, a river dam, a stone room, and a video store.">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="alandeboer.computer">
-    <meta name="twitter:description" content="A tiny universe where Alan is always at his desk — seventeen worlds to wander, one house beagle named Clark.">
+    <meta name="twitter:description" content="A tiny universe where Alan is always at his desk — eighteen worlds to wander, one house beagle named Clark.">
     <meta name="twitter:image" content="https://alandeboer.computer/og.jpg">
     <meta name="twitter:image:alt" content="Four scenes from alandeboer.computer: a desk at night, a river dam, a stone room, and a video store.">
     <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -30,7 +30,7 @@
 <body>
     <main id="ui">
         <h1 id="site-name">alandeboer.computer</h1>
-        <p class="sr-only">A tiny universe where Alan is always at his desk — seventeen worlds to wander, from a neon room to a Christmas north pole to a 16-bit ice rink, a snowy street brawl, a backyard run, a pasture hack-and-slash, and a Windows for Workgroups 3.11 desktop. One house beagle named Clark.</p>
+        <p class="sr-only">A tiny universe where Alan is always at his desk — eighteen worlds to wander, from a neon room to a Christmas north pole to a 16-bit ice rink, a snowy street brawl, a backyard run, a pasture hack-and-slash, a night road race, and a Windows for Workgroups 3.11 desktop. One house beagle named Clark.</p>
         <div id="hint">drag to orbit &nbsp;·&nbsp; scroll to zoom &nbsp;·&nbsp; pet clark &nbsp;·&nbsp; click monitor, guitar, window, lights or rack</div>
         <div id="controls">
             <div class="panel-title">lighting</div>
@@ -77,6 +77,7 @@
             <button type="button" class="world" data-world="coldFront" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V11L6 8L9 4H15L18 8L16 11V20Z M9 11H15 M12 4V2 M7 14H4 M20 14H17"/></svg>cold front</button>
             <button type="button" class="world" data-world="yardDash" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18H20 M6 18V12L9 8H13L16 12V18 M9 8L8 5H11 M14 11H17 M7 15H10"/></svg>yard dash</button>
             <button type="button" class="world" data-world="bridleRoad" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18H20 M7 18V13L10 10H15L18 13V18 M10 10L9 7H12 M15 12H18 M6 15H9 M16 8L19 6"/></svg>bridle road</button>
+            <button type="button" class="world" data-world="saltLine" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L10 4H14L20 20 M8 14H16 M11 8H13"/></svg>salt line</button>
             <button type="button" class="world" data-world="win31" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4H21V18H3Z M3 8H21 M6 6H7 M9 6H10 M8 12H12V16H8Z M13 12H17V16H13Z"/></svg>win 3.11</button>
         </nav>
         <div id="win31-root" aria-hidden="true"></div>
@@ -91,6 +92,9 @@
         </div>
         <div id="bridleroad-stage" class="hidden" aria-hidden="true">
             <canvas id="bridleroad-canvas" width="320" height="224" aria-label="Bridle Road, a 16-bit pasture hack-and-slash"></canvas>
+        </div>
+        <div id="saltline-stage" class="hidden" aria-hidden="true">
+            <canvas id="saltline-canvas" width="320" height="224" aria-label="Salt Line, a 16-bit night road race"></canvas>
         </div>
         <div id="cf-pad">
             <div class="cf-dpad" aria-label="Move">
@@ -139,6 +143,19 @@
                 <button type="button" id="br-magic" aria-label="Magic">magic</button>
                 <button type="button" id="br-jump" aria-label="Jump or mount">jump</button>
                 <button type="button" id="br-attack" aria-label="Axe">axe</button>
+            </div>
+        </div>
+        <div id="sl-pad">
+            <div class="sl-steer" aria-label="Steer">
+                <button type="button" id="sl-left" aria-label="Steer left">left</button>
+                <button type="button" id="sl-right" aria-label="Steer right">right</button>
+            </div>
+            <div class="sl-actions">
+                <button type="button" id="sl-start" aria-label="Start or pause">start</button>
+                <button type="button" id="sl-brake" aria-label="Brake">brake</button>
+                <button type="button" id="sl-kick" aria-label="Kick">kick</button>
+                <button type="button" id="sl-draft" aria-label="Draft burst">draft</button>
+                <button type="button" id="sl-gas" aria-label="Throttle">gas</button>
             </div>
         </div>
         <div id="yd-pad">
