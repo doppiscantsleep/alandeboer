@@ -24,6 +24,9 @@
 /coldaisle.js
   Cache-Control: public, max-age=0, must-revalidate
 
+/squallline.js
+  Cache-Control: public, max-age=0, must-revalidate
+
 /win31.js
   Cache-Control: public, max-age=0, must-revalidate
 

@@ -15,7 +15,7 @@
         'on alandeboer.computer\r\n\r\n' +
         'Clark is still a beagle.\r\n' +
         'The horses are in the pasture.\r\n' +
-        'Blue Line, Cold Front, Yard Dash, Bridle Road, Salt Line, and Cold Aisle are in the Games group.\r\n';
+        'Blue Line, Cold Front, Yard Dash, Bridle Road, Salt Line, Cold Aisle, and Squall Line are in the Games group.\r\n';
 
     const FILES = {
         'C:\\': { type: 'dir', kids: ['ALAN', 'WINDOWS', 'DOS'] },
@@ -113,6 +113,9 @@
         } else if (kind === 'aisle') {
             box(3, 6, 26, 20, '#070b16'); box(3, 18, 26, 8, '#2a3348');
             box(10, 12, 6, 10, '#2a6a78'); box(16, 14, 8, 3, '#f0d060');
+        } else if (kind === 'squall') {
+            box(3, 6, 26, 20, '#6aa0d8'); box(3, 20, 26, 6, '#c4a04a');
+            box(8, 14, 14, 4, '#e8c040'); box(20, 12, 2, 8, '#f4f0e0'); box(18, 13, 3, 2, '#7ce8ff');
         } else if (kind === 'room') {
             box(4, 8, 24, 16, '#1a2240'); box(8, 12, 10, 8, '#7d9bff'); box(20, 18, 6, 4, '#c8a070');
         } else {
@@ -437,7 +440,7 @@
         const wrap = document.createElement('div');
         wrap.className = 'w31-icons';
         items.forEach(it => wrap.appendChild(iconButton(it.kind, it.label, it.fn)));
-        openWindow({ id, title, icon: 'group', w: 340, h: id === 'grp-games' ? 286 : 220, body: wrap });
+        openWindow({ id, title, icon: 'group', w: 360, h: id === 'grp-games' ? 330 : 220, body: wrap });
     };
 
     const typeIntoNotepad = text => {
@@ -1006,6 +1009,7 @@
             { kind: 'bridle', label: 'Bridle Road', fn: () => host.goWorld('bridleRoad') },
             { kind: 'salt', label: 'Salt Line', fn: () => host.goWorld('saltLine') },
             { kind: 'aisle', label: 'Cold Aisle', fn: () => host.goWorld('coldAisle') },
+            { kind: 'squall', label: 'Squall Line', fn: () => host.goWorld('squallLine') },
             { kind: 'room', label: '3D Room', fn: () => host.goWorld('room') },
         ])));
         openWindow({
@@ -1047,6 +1051,7 @@
                         { kind: 'bridle', label: 'Bridle Road', fn: () => host.goWorld('bridleRoad') },
                         { kind: 'salt', label: 'Salt Line', fn: () => host.goWorld('saltLine') },
                         { kind: 'aisle', label: 'Cold Aisle', fn: () => host.goWorld('coldAisle') },
+                        { kind: 'squall', label: 'Squall Line', fn: () => host.goWorld('squallLine') },
                         { kind: 'room', label: '3D Room', fn: () => host.goWorld('room') },
                     ]) },
                 ]},
