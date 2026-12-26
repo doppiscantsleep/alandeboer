@@ -226,6 +226,7 @@
         .world[data-world="bridleRoad"] { --wc: #d8a050; }
         .world[data-world="saltLine"]  { --wc: #e0b060; }
         .world[data-world="coldAisle"] { --wc: #5ec8d0; }
+        .world[data-world="squallLine"] { --wc: #e0b040; }
         .world[data-world="win31"]     { --wc: #3aa0a0; }
         .world[data-world="beach"]     { --wc: #2ec8b8; }
 
@@ -960,6 +961,97 @@
             #ui.ca-mode #ca-pad { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
             #coldaisle-stage { padding: 64px 8px 120px; }
         }
+        #squallline-stage {
+            position: fixed;
+            inset: 0;
+            z-index: 3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            padding: 196px 24px 48px;
+            background: #1a2840;
+            pointer-events: none;
+        }
+        #squallline-stage.hidden { display: none; }
+        #squallline-canvas {
+            display: block;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            background: #1a2840;
+            box-shadow: 0 0 0 3px #8a6a28, 0 18px 50px rgba(0, 0, 0, 0.55);
+            width: 320px !important;
+            height: 224px !important;
+            max-width: none !important;
+            max-height: none !important;
+        }
+        #sq-pad {
+            position: absolute;
+            left: calc(16px + env(safe-area-inset-left, 0px));
+            right: calc(16px + env(safe-area-inset-right, 0px));
+            bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+            display: none;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 12px;
+            z-index: 6;
+            pointer-events: none;
+        }
+        #ui.sq-mode #sq-pad { display: none; }
+        #ui.sq-mode #controls { display: none; }
+        #ui.sq-mode #hint { display: none; }
+        #ui.sq-mode #touch-hint { display: none; }
+        #ui.sq-mode #site-name { display: none; }
+        #ui.sq-mode #worlds,
+        #ui.sq-mode #tools,
+        #ui.sq-mode #hint,
+        #ui.sq-mode #sq-pad { z-index: 8; }
+        .sq-dpad, .sq-actions { display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+        .sq-mid, .sq-actions { display: flex; gap: 6px; }
+        .sq-actions { flex-wrap: wrap; justify-content: flex-end; max-width: 196px; }
+        #sq-pad button {
+            pointer-events: all;
+            touch-action: none;
+            min-width: 58px;
+            min-height: 44px;
+            padding: 8px 10px;
+            border-radius: 12px;
+            border: 1px solid rgba(240, 210, 120, 0.38);
+            background: rgba(24, 20, 10, 0.86);
+            color: rgba(255, 246, 220, 0.94);
+            font-family: 'Quicksand', sans-serif;
+            font-size: 12px;
+            letter-spacing: 1px;
+            text-transform: lowercase;
+            cursor: pointer;
+        }
+        #sq-fire { background: rgba(180, 70, 40, 0.9); min-width: 72px; min-height: 52px; }
+        #sq-bomb { background: rgba(160, 90, 30, 0.9); }
+        #sq-pad button:focus-visible {
+            outline: 2px solid rgba(255, 230, 160, 0.95);
+            outline-offset: 2px;
+        }
+        @media (pointer: coarse), (max-width: 960px) {
+            #ui.sq-mode #sq-pad { display: flex; }
+            #squallline-stage { padding: 118px 8px 176px; }
+            #ui.sq-mode #hint { display: none; }
+        }
+        @media (max-width: 960px) {
+            #ui.sq-mode #tools {
+                top: calc(74px + env(safe-area-inset-top, 0px));
+                bottom: auto;
+                right: calc(12px + env(safe-area-inset-right, 0px));
+                flex-direction: row;
+            }
+        }
+        @media (max-width: 960px) and (orientation: landscape) {
+            #ui.sq-mode #sq-pad {
+                top: calc(58px + env(safe-area-inset-top, 0px));
+                bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+                align-items: center;
+            }
+            #squallline-stage { padding: 58px 156px 16px; }
+        }
         #np-pad {
             position: absolute;
             left: calc(16px + env(safe-area-inset-left, 0px));
@@ -1203,7 +1295,7 @@
         #ui { --accent: #92baff; }
         #site-name { text-shadow: 0 1px 3px black, 0 0 8px #000; }
         #controls, #worlds, #touch-hint, #mobile-bar, #trace, #tools button,
-        #np-pad button, #hk-pad button, #cf-pad button, #yd-pad button, #br-pad button, #sl-pad button, #ca-pad button {
+        #np-pad button, #hk-pad button, #cf-pad button, #yd-pad button, #br-pad button, #sl-pad button, #ca-pad button, #sq-pad button {
             background: linear-gradient(155deg, #202838ec, #0c101bea);
             border-color: color-mix(in srgb, var(--accent) 36%, #242b39);
             box-shadow: inset 0 1px #ffffff14, 0 5px 20px #05081040;
