@@ -237,7 +237,7 @@
         {
             name: 'MILL ROAD',
             goal: 4,
-            time: 62,
+            time: 78,
             sky: ['#1a1430', '#3a2a48', '#c47848'],
             fog: '#c47848',
             grass: ['#2f4a22', '#27401c'],
@@ -246,7 +246,7 @@
             lane: '#d8d0b0',
             hillCol: '#2a2438',
             tree: '#1c3018',
-            pace: 0.7,
+            pace: 0.58,
             trafficN: 5,
             plan: [
                 [36, 0, 0], [22, 2.4, 280], [28, 0, 80], [24, -3.0, -220],
@@ -258,7 +258,7 @@
         {
             name: 'LAKE CUT',
             goal: 3,
-            time: 68,
+            time: 86,
             sky: ['#071428', '#123056', '#2a6a88'],
             fog: '#1a4060',
             grass: ['#1c3a38', '#163230'],
@@ -267,7 +267,7 @@
             lane: '#d0e4f0',
             hillCol: '#0c2030',
             tree: '#0e2824',
-            pace: 0.78,
+            pace: 0.66,
             trafficN: 7,
             plan: [
                 [28, 0, 0], [18, 3.6, 420], [22, 0.6, 180], [20, -4.0, -340],
@@ -279,7 +279,7 @@
         {
             name: 'RIDGE NIGHT',
             goal: 1,
-            time: 74,
+            time: 94,
             sky: ['#120818', '#2a1030', '#6a2848'],
             fog: '#3a1830',
             grass: ['#2a2030', '#221828'],
@@ -288,7 +288,7 @@
             lane: '#f0d8a0',
             hillCol: '#1a1020',
             tree: '#18101c',
-            pace: 0.86,
+            pace: 0.74,
             trafficN: 8,
             plan: [
                 [22, 0, 120], [16, 4.2, 560], [14, -4.6, -520], [18, 3.6, 480],
@@ -400,7 +400,7 @@
             traffic.push({
                 x: ((t % 3) - 1) * 0.42,
                 z: 1600 + t * (trackLen / (spec.trafficN + 1)),
-                speed: 900 + (t % 3) * 180,
+                speed: 700 + (t % 3) * 120,
                 color: t % 2 ? '#c8c0b0' : '#708090',
                 kind: t % 3 === 0 ? 'truck' : 'car',
             });
@@ -518,11 +518,12 @@
 
         const collide = (other, wide) => {
             if (player.crash > 0 || player.inv > 0) return;
-            if (Math.abs(other.z - player.z) < 160 && Math.abs(other.x - player.x) < wide) {
-                if (player.speed > other.speed + 400) hitCrash();
+            if (Math.abs(other.z - player.z) < 150 && Math.abs(other.x - player.x) < wide) {
+                if (player.speed > other.speed + 1600 && Math.abs(other.x - player.x) < wide * 0.55) hitCrash();
                 else {
-                    player.speed *= 0.82;
-                    player.x += (player.x >= other.x ? 0.12 : -0.12);
+                    player.speed *= 0.9;
+                    player.x += (player.x >= other.x ? 0.16 : -0.16);
+                    player.inv = 0.35;
                     sfx.bump();
                     shake = 0.12;
                 }
@@ -556,7 +557,7 @@
             r.x -= seg.curve * (r.speed / player.max) * dt * 0.35;
             r.x = clamp(r.x, -0.85, 0.85);
             r.z += r.speed * dt;
-            if (r.z > trackLen - 400) r.z = trackLen - 400;
+            if (r.z > trackLen + 800) r.z = trackLen + 800;
         });
         traffic.forEach(t => {
             t.z += t.speed * dt;
@@ -784,7 +785,7 @@
 
     const fitCanvas = () => {
         const narrow = window.innerWidth <= 960;
-        const top = narrow ? 64 : 188;
+        const top = narrow ? 120 : 188;
         const bottom = narrow ? 168 : 16;
         const availW = Math.max(160, window.innerWidth - (narrow ? 8 : 24));
         const availH = Math.max(120, window.innerHeight - top - bottom);
@@ -993,6 +994,7 @@
             timeLeft, speed: player.speed, x: player.x, z: player.z, crash: player.crash,
             draft: player.draft, burst: player.burst, trackLen, banner,
             rivals: rivals.map(r => ({ x: r.x, z: r.z, speed: r.speed })),
+            traffic: traffic.map(t => ({ x: t.x, z: t.z, kind: t.kind })),
         }),
     };
     window.AlanSaltLine = api;
