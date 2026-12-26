@@ -21,6 +21,9 @@
 /saltline.js
   Cache-Control: public, max-age=0, must-revalidate
 
+/coldaisle.js
+  Cache-Control: public, max-age=0, must-revalidate
+
 /win31.js
   Cache-Control: public, max-age=0, must-revalidate
 
