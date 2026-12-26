@@ -1011,10 +1011,11 @@
         const narrow = window.innerWidth <= 960;
         const top = narrow ? 152 : 188;
         const bottom = narrow ? 188 : 16;
-        const scale = Math.max(1, Math.floor(Math.min(
-            (window.innerWidth - 20) / W,
+        let scale = Math.min(
+            (window.innerWidth - (narrow ? 8 : 20)) / W,
             (window.innerHeight - top - bottom) / H
-        )));
+        );
+        scale = narrow ? Math.max(1, scale) : Math.max(1, Math.floor(scale) || 1);
         canvas.style.position = 'absolute';
         canvas.style.left = '50%';
         canvas.style.top = top + 'px';

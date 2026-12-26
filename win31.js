@@ -107,6 +107,9 @@
         } else if (kind === 'bridle') {
             box(3, 6, 26, 20, '#1a1430'); box(3, 18, 26, 8, '#3a4a28');
             box(8, 14, 12, 6, '#2a2420'); box(18, 12, 6, 6, '#2a2420'); box(12, 10, 5, 6, '#c45a28');
+        } else if (kind === 'salt') {
+            box(3, 6, 26, 20, '#0c1020'); box(3, 10, 26, 8, '#c47848');
+            box(10, 16, 12, 10, '#3a4454'); box(14, 18, 4, 8, '#d8d0b0'); box(12, 22, 8, 4, '#c45a28');
         } else if (kind === 'room') {
             box(4, 8, 24, 16, '#1a2240'); box(8, 12, 10, 8, '#7d9bff'); box(20, 18, 6, 4, '#c8a070');
         } else {
@@ -998,6 +1001,7 @@
             { kind: 'brawl', label: 'Cold Front', fn: () => host.goWorld('coldFront') },
             { kind: 'yard', label: 'Yard Dash', fn: () => host.goWorld('yardDash') },
             { kind: 'bridle', label: 'Bridle Road', fn: () => host.goWorld('bridleRoad') },
+            { kind: 'salt', label: 'Salt Line', fn: () => host.goWorld('saltLine') },
             { kind: 'room', label: '3D Room', fn: () => host.goWorld('room') },
         ])));
         openWindow({
@@ -1037,6 +1041,7 @@
                         { kind: 'brawl', label: 'Cold Front', fn: () => host.goWorld('coldFront') },
                         { kind: 'yard', label: 'Yard Dash', fn: () => host.goWorld('yardDash') },
                         { kind: 'bridle', label: 'Bridle Road', fn: () => host.goWorld('bridleRoad') },
+                        { kind: 'salt', label: 'Salt Line', fn: () => host.goWorld('saltLine') },
                         { kind: 'room', label: '3D Room', fn: () => host.goWorld('room') },
                     ]) },
                 ]},
