@@ -15,7 +15,7 @@
         'on alandeboer.computer\r\n\r\n' +
         'Clark is still a beagle.\r\n' +
         'The horses are in the pasture.\r\n' +
-        'Blue Line, Cold Front, Yard Dash, Bridle Road, Salt Line, Cold Aisle, and Squall Line are in the Games group.\r\n';
+        'Blue Line, Cold Front, Yard Dash, Bridle Road, Salt Line, Cold Aisle, Squall Line, and Fair Bout are in the Games group.\r\n';
 
     const FILES = {
         'C:\\': { type: 'dir', kids: ['ALAN', 'WINDOWS', 'DOS'] },
@@ -116,6 +116,9 @@
         } else if (kind === 'squall') {
             box(3, 6, 26, 20, '#6aa0d8'); box(3, 20, 26, 6, '#c4a04a');
             box(8, 14, 14, 4, '#e8c040'); box(20, 12, 2, 8, '#f4f0e0'); box(18, 13, 3, 2, '#7ce8ff');
+        } else if (kind === 'fair') {
+            box(3, 6, 26, 20, '#1a1020'); box(3, 20, 26, 6, '#c47848');
+            box(8, 12, 6, 10, '#c45a28'); box(18, 13, 6, 9, '#2a5088');
         } else if (kind === 'room') {
             box(4, 8, 24, 16, '#1a2240'); box(8, 12, 10, 8, '#7d9bff'); box(20, 18, 6, 4, '#c8a070');
         } else {
@@ -1010,6 +1013,7 @@
             { kind: 'salt', label: 'Salt Line', fn: () => host.goWorld('saltLine') },
             { kind: 'aisle', label: 'Cold Aisle', fn: () => host.goWorld('coldAisle') },
             { kind: 'squall', label: 'Squall Line', fn: () => host.goWorld('squallLine') },
+            { kind: 'fair', label: 'Fair Bout', fn: () => host.goWorld('fairBout') },
             { kind: 'room', label: '3D Room', fn: () => host.goWorld('room') },
         ])));
         openWindow({
@@ -1052,6 +1056,7 @@
                         { kind: 'salt', label: 'Salt Line', fn: () => host.goWorld('saltLine') },
                         { kind: 'aisle', label: 'Cold Aisle', fn: () => host.goWorld('coldAisle') },
                         { kind: 'squall', label: 'Squall Line', fn: () => host.goWorld('squallLine') },
+                        { kind: 'fair', label: 'Fair Bout', fn: () => host.goWorld('fairBout') },
                         { kind: 'room', label: '3D Room', fn: () => host.goWorld('room') },
                     ]) },
                 ]},
