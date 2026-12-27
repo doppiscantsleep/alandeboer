@@ -2656,11 +2656,12 @@
                         'saltline.world': mkFile('Salt Line — a 16-bit night road race. Arrows to steer, Up for gas, Down to brake, Z to kick, X for a draft burst.'),
                         'coldaisle.world': mkFile('Cold Aisle — a 16-bit run-and-gun. Arrows to move and aim, Z to fire, X to jump, C to lock, Down to crouch.'),
                         'squallline.world': mkFile('Squall Line — a 16-bit flying shooter. Arrows to fly, Z to fire, X to bomb, C to swap weapons.'),
+                        'fairbout.world': mkFile('Fair Bout — a 16-bit county fair fighting tournament. Arrows to move, Z light, X heavy, C special, Z+X throw.'),
                         'win31.world': mkFile('Windows for Workgroups 3.11 — a teal desktop, Program Manager, and a few working apps. File, Exit Windows returns to the room.'),
                     }),
                     projects: mkDir({
                         'alandeboer.computer': mkDir({
-                            'README.md': mkFile('A three.js site with 20 worlds, a 16-bit hockey rink, a street brawl, a backyard run, a pasture hack-and-slash, a night road race, a data-hall run-and-gun, a farm-country flying shooter, a Windows 3.11 desktop, and a beagle named Clark.\nBuilt in the browser, no build step, no backend.'),
+                            'README.md': mkFile('A three.js site with 21 worlds, a 16-bit hockey rink, a street brawl, a backyard run, a pasture hack-and-slash, a night road race, a data-hall run-and-gun, a farm-country flying shooter, a county-fair fighting tournament, a Windows 3.11 desktop, and a beagle named Clark.\nBuilt in the browser, no build step, no backend.'),
                         }),
                     }),
                 }),
@@ -2704,6 +2705,7 @@
             saltline: 'saltLine', salt: 'saltLine', nell: 'saltLine',
             coldaisle: 'coldAisle', aisle: 'coldAisle', june: 'coldAisle',
             squallline: 'squallLine', squall: 'squallLine', mara: 'squallLine', kestrel: 'squallLine',
+            fairbout: 'fairBout', fair: 'fairBout', bout: 'fairBout', mabel: 'fairBout',
             win31: 'win31', win311: 'win31', windows: 'win31', wfw: 'win31',
         };
         const manPages = {
@@ -2747,7 +2749,7 @@
                     break;
                 case 'worlds':
                     termEcho('room · forest · northpole · river · apiary', '#79c0ff');
-                    termEcho('tavern · video · tillson · recall · hunt · pasture · shop · hockey · coldfront · yarddash · bridleroad · saltline · coldaisle · squallline · win31', '#79c0ff');
+                    termEcho('tavern · video · tillson · recall · hunt · pasture · shop · hockey · coldfront · yarddash · bridleroad · saltline · coldaisle · squallline · fairbout · win31', '#79c0ff');
                     termEcho('switch with: theme <name>', '#5a6373');
                     break;
                 case 'theme': {
@@ -3223,6 +3225,7 @@
             if (th === 'saltLine') return 'steer with the pad<br>hold gas, tap brake<br>kick, draft, start';
             if (th === 'coldAisle') return 'move and aim with the pad<br>hold fire, tap jump<br>lock, crouch, start';
             if (th === 'squallLine') return 'fly with the pad<br>hold fire, tap bomb<br>swap weapons, start';
+            if (th === 'fairBout') return 'move with the pad<br>light, heavy, special<br>dash, jump, start';
             if (th === 'win31') return 'log on with OK<br>open a group, then an app<br>the world row still switches scenes';
             if (th === 'room') return 'drag to look around<br>pinch to zoom<br>tap clark, his bed, the monitor, the guitar, the window, the lights, or the rack';
             return 'drag to look around<br>pinch to zoom<br>tap clark, or anything with a little life in it';
@@ -10878,6 +10881,7 @@
             saltLine: 'saltline',
             coldAisle: 'coldaisle',
             squallLine: 'squallline',
+            fairBout: 'fairbout',
             win31: 'win31',
         };
         const HASH_TO_THEME = {
@@ -10897,6 +10901,7 @@
             saltline: 'saltLine', salt: 'saltLine', nell: 'saltLine', nightride: 'saltLine',
             coldaisle: 'coldAisle', aisle: 'coldAisle', june: 'coldAisle', hall4: 'coldAisle',
             squallline: 'squallLine', squall: 'squallLine', mara: 'squallLine', kestrel: 'squallLine',
+            fairbout: 'fairBout', fair: 'fairBout', bout: 'fairBout', mabel: 'fairBout', county: 'fairBout',
             win31: 'win31', win311: 'win31', windows: 'win31', wfw: 'win31', workgroups: 'win31',
         };
         const hashSlug = () => {
@@ -11032,7 +11037,7 @@
                 controls.maxDistance = 36;
                 shopOpeningCamera();
             }
-            const overlayGame = name => name === 'hockey' || name === 'coldFront' || name === 'yardDash' || name === 'bridleRoad' || name === 'saltLine' || name === 'coldAisle' || name === 'squallLine' || name === 'win31';
+            const overlayGame = name => name === 'hockey' || name === 'coldFront' || name === 'yardDash' || name === 'bridleRoad' || name === 'saltLine' || name === 'coldAisle' || name === 'squallLine' || name === 'fairBout' || name === 'win31';
             if (overlayGame(th) && !overlayGame(theme)) {
                 controls.enabled = false;
                 controls.autoRotate = false;
@@ -11083,8 +11088,9 @@
             const isSalt      = th === 'saltLine';
             const isAisle     = th === 'coldAisle';
             const isSquall    = th === 'squallLine';
+            const isFair      = th === 'fairBout';
             const isWin31     = th === 'win31';
-            const isCart      = isHockey || isColdFront || isYardDash || isBridle || isSalt || isAisle || isSquall || isWin31;
+            const isCart      = isHockey || isColdFront || isYardDash || isBridle || isSalt || isAisle || isSquall || isFair || isWin31;
             const isBeach     = th === 'beach';
             roomGroup.visible      = isRoom;
             forestGroup.visible    = isForest;
@@ -11122,6 +11128,8 @@
             else if (isAisle) ensureColdAisle();
             if (window.AlanSquallLine) window.AlanSquallLine.setActive(isSquall);
             else if (isSquall) ensureSquallLine();
+            if (window.AlanFairBout) window.AlanFairBout.setActive(isFair);
+            else if (isFair) ensureFairBout();
             if (window.AlanWin31) window.AlanWin31.setActive(isWin31);
             renderer.domElement.style.visibility = isCart ? 'hidden' : '';
             document.getElementById('time-row').classList.toggle('hidden', isRoom || isSP || isTavern || isVideo);
@@ -11196,6 +11204,8 @@
                 document.getElementById('lamp-label').textContent = 'lamp';
             } else if (isSquall) {
                 document.getElementById('lamp-label').textContent = 'lamp';
+            } else if (isFair) {
+                document.getElementById('lamp-label').textContent = 'lamp';
             } else if (isWin31) {
                 document.getElementById('lamp-label').textContent = 'lamp';
             } else if (isBeach) {
@@ -11231,6 +11241,7 @@
             document.getElementById('ui').classList.toggle('sl-mode', isSalt);
             document.getElementById('ui').classList.toggle('ca-mode', isAisle);
             document.getElementById('ui').classList.toggle('sq-mode', isSquall);
+            document.getElementById('ui').classList.toggle('fb-mode', isFair);
             document.getElementById('ui').classList.toggle('w31-mode', isWin31);
             const hint = document.getElementById('hint');
             hint.classList.remove('pasture-hint-seen');
@@ -11251,6 +11262,8 @@
                 ? 'enter to start &nbsp;·&nbsp; arrows to move and aim &nbsp;·&nbsp; z fire &nbsp;·&nbsp; x jump &nbsp;·&nbsp; c lock &nbsp;·&nbsp; down crouch'
                 : isSquall
                 ? 'enter to start &nbsp;·&nbsp; arrows to fly &nbsp;·&nbsp; z fire &nbsp;·&nbsp; x bomb &nbsp;·&nbsp; c swap &nbsp;·&nbsp; up or down picks easy or normal'
+                : isFair
+                ? 'enter to start &nbsp;·&nbsp; arrows to move &nbsp;·&nbsp; z light &nbsp;·&nbsp; x heavy &nbsp;·&nbsp; c special &nbsp;·&nbsp; z+x throw'
                 : isWin31
                 ? 'ok to log on &nbsp;·&nbsp; open a group &nbsp;·&nbsp; file, exit windows returns to the room'
                 : isPasture
@@ -11274,6 +11287,8 @@
                 ? 'Cold Aisle. A 16-bit run-and-gun. Enter to start, arrows to move and aim, Z to fire, X to jump, C to lock, Down to crouch.'
                 : isSquall
                 ? 'Squall Line. A 16-bit flying shooter. Enter to start, arrows to fly, Z to fire, X to bomb, C to swap weapons.'
+                : isFair
+                ? 'Fair Bout. A 16-bit county fair fighting tournament. Enter to start, arrows to move, Z light, X heavy, C special, Z and X together to throw.'
                 : isWin31
                 ? 'Windows for Workgroups 3.11. Log on, then open Program Manager apps. File, Exit Windows returns to the room.'
                 : isPasture
@@ -11383,6 +11398,23 @@
             }).then(api => {
                 if (theme === 'squallLine' && api) api.setActive(true);
             }).catch(() => { squallLineLoad = null; });
+        };
+        let fairBoutLoad = null;
+        const ensureFairBout = () => {
+            if (window.AlanFairBout) {
+                if (theme === 'fairBout') window.AlanFairBout.setActive(true);
+                return;
+            }
+            if (fairBoutLoad) return;
+            fairBoutLoad = new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = '/fairbout.js';
+                s.onload = () => resolve(window.AlanFairBout);
+                s.onerror = reject;
+                document.body.appendChild(s);
+            }).then(api => {
+                if (theme === 'fairBout' && api) api.setActive(true);
+            }).catch(() => { fairBoutLoad = null; });
         };
         worldBtns.forEach(btn => btn.addEventListener('click', () => setTheme(btn.dataset.world)));
         if (window.AlanWin31) window.AlanWin31.bindHost({
@@ -12398,6 +12430,18 @@
                 g.fillRect(186, 136, 10, 3);
                 g.fillStyle = '#221610';
                 g.fillRect(178, 128, 14, 5);
+            }],
+            ['fairBout', 'fair bout', g => {
+                g.fillStyle = '#1a1020';
+                g.fillRect(150, 88, 100, 88);
+                g.fillStyle = '#c47848';
+                g.fillRect(150, 148, 100, 28);
+                g.fillStyle = '#c45a28';
+                g.fillRect(168, 118, 12, 22);
+                g.fillStyle = '#2a5088';
+                g.fillRect(214, 120, 12, 20);
+                g.fillStyle = '#ffe56a';
+                g.fillRect(188, 108, 16, 4);
             }],
             ['squallLine', 'squall line', g => {
                 g.fillStyle = '#6aa0d8';
@@ -15699,7 +15743,7 @@
                 if (activeEffects[i](t, dt) === false) activeEffects.splice(i, 1);
             }
 
-            if (theme === 'hockey' || theme === 'coldFront' || theme === 'yardDash' || theme === 'bridleRoad' || theme === 'saltLine' || theme === 'coldAisle' || theme === 'squallLine' || theme === 'win31') {
+            if (theme === 'hockey' || theme === 'coldFront' || theme === 'yardDash' || theme === 'bridleRoad' || theme === 'saltLine' || theme === 'coldAisle' || theme === 'squallLine' || theme === 'fairBout' || theme === 'win31') {
                 controls.enabled = false;
             } else if (theme === 'northPole') {
                 controls.enabled = false;
@@ -15711,7 +15755,7 @@
             }
             // Direct rendering keeps MSAA on the blades of grass and hair.
             if (theme === 'pasture') renderer.render(scene, camera);
-            else if (theme !== 'hockey' && theme !== 'coldFront' && theme !== 'yardDash' && theme !== 'bridleRoad' && theme !== 'saltLine' && theme !== 'coldAisle' && theme !== 'squallLine' && theme !== 'win31') composer.render();
+            else if (theme !== 'hockey' && theme !== 'coldFront' && theme !== 'yardDash' && theme !== 'bridleRoad' && theme !== 'saltLine' && theme !== 'coldAisle' && theme !== 'squallLine' && theme !== 'fairBout' && theme !== 'win31') composer.render();
         }
 
         const npHold = (btn, key) => {
