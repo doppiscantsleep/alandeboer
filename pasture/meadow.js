@@ -1,13 +1,15 @@
 import * as THREE from 'three';
+import { house, barn, yardLevel } from './farmstead.js';
 
 const { lerp, smoothstep } = THREE.MathUtils;
 
-// The flat part is shared with the animals. Let the neighbouring fields rise
-// gently towards the tree line, including when looking back towards the desk.
+// Keep the paddock level and grade the rise around the farm foundations.
 export function meadowHeight(x, z) {
     const roll = Math.sin(x * .094 + z * .078) * .78
         + Math.sin(z * .15 - x * .047) * .38 + Math.cos(x * .23 + z * .13) * .15;
-    return smoothstep(Math.hypot(x, z + 7), 14.5, 42) * (.36 * roll + .025);
+    const field = smoothstep(Math.hypot(x, z + 7), 14.5, 42) * (.36 * roll + .025);
+    const yard = smoothstep(Math.max(Math.abs(x + 20) - 24, Math.abs(z + 69) - 13), 0, 12);
+    return lerp(yardLevel, field, yard);
 }
 
 function makeRandom() {
@@ -35,13 +37,13 @@ function sampleField(noise, x, z, color) {
     const tuft = noise(x * 2.9, z * 2.9);
     const fine = noise(x * 8.7, z * 8.7);
     const grass = .5 * broad + .26 * noise(x * .83, z * .83) + .24 * tuft;
-    const gate = Math.abs(x - .14 * Math.sin(z * 1.4)) + Math.max(-4 - z, z - .8, 0);
+    const bend = -.15 * Math.sin(z * 1.43) + .12 * Math.max(0, z) ** 2;
+    const gate = Math.abs(x - bend) + Math.max(-4 - z, 0);
     const path = 1 - smoothstep(gate + .46 * tuft + .27 * fine, .6, 1.13);
-    const desk = 1 - smoothstep(Math.hypot(x * .69, z + .3) + tuft * .3, .76, 1.38);
     // Hoof traffic clears an irregular strip around the stock tank.
     const tank = Math.abs(x - 5.55) + Math.max(Math.abs(z + 9.2) - .72, 0);
     const trampled = 1 - smoothstep(tank + tuft * .24 + fine * .12, .57, 1.33);
-    const wear = Math.max(path, .88 * desk, .85 * trampled);
+    const wear = Math.max(path, .85 * trampled);
     const margin = Math.abs(Math.max(Math.abs(x + .5) - 6.7, Math.abs(z + 11.275) - 7.725));
     const verge = 1 - smoothstep(margin + .4 * tuft, .22, .86);
     const shade = (.67 + .53 * grass + .2 * fine) * (1 - .26 * verge);
@@ -101,6 +103,34 @@ function canopyShade(data, size, trees) {
     };
 }
 
+// The sun's high-resolution shadow map is reserved for the herd. Project
+// the distant farm's wall footprints onto the turf in the same direction.
+function farmShadow(building) {
+    const { x, z, yaw, w, d, wall } = building;
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    const contact = building === house ? `
+        vec2 deck = abs(p - vec2(.94, 5.16)) - vec2(2.75, 1.39);
+        vec2 steps = abs(p + vec2(3.86, -5.66)) - vec2(2., .64);
+        float porch = min(max(deck.x, deck.y), max(steps.x, steps.y));
+        shade *= mix(.42, 1., smoothstep(-.12, .63, porch));` : `
+        float tank = length((p - vec2(4.29, 5.3)) * vec2(.35, 1.));
+        shade *= mix(.24, 1., smoothstep(.22, .74, tank));`;
+    return `{
+        mat2 rot = mat2(${c}, ${s}, ${-s}, ${c});
+        vec2 p = rot * (ground - vec2(${x.toFixed(2)}, ${z.toFixed(2)}));
+        vec2 halfSize = vec2(${(w / 2).toFixed(2)}, ${(d / 2).toFixed(2)});
+        vec2 edge = abs(p) - halfSize;
+        float occlusion = smoothstep(-.25, 1.35, max(edge.x, edge.y));
+        vec2 reach = rot * castDir * ${wall};
+        vec2 normal = vec2(-reach.y, reach.x) / max(.001, length(reach));
+        vec2 rim = abs(p - .5 * reach) - halfSize - .5 * abs(reach);
+        float side = abs(dot(normal, p)) - dot(abs(normal), halfSize);
+        float sunlit = smoothstep(-.2, .34, max(side, max(rim.x, rim.y)));
+        shade *= mix(.27, 1., occlusion) * mix(.39, 1., sunlit);
+        ${contact}
+    }`;
+}
+
 function makeTurf(group, noise, random, herd, trees, time) {
     // Tile a fine irregular grain under the geometry. The colour washes
     // painted into the mesh continue far beyond the individual stems.
@@ -133,7 +163,8 @@ function makeTurf(group, noise, random, herd, trees, time) {
     const tint = new THREE.Color();
     // Concentrate the mesh in the paddock. Past the fences, fade the
     // small tuft variation into broad swathes before the grid spreads out.
-    const stretch = d => d + Math.sign(d) * 2.4 * Math.max(0, Math.abs(d) - 10) ** 2;
+    const stretch = d => d + Math.sign(d) * (2.4 * Math.max(0, Math.abs(d) - 10) ** 2
+        + 52 * Math.max(0, Math.abs(d) - 14.5) ** 2);
     const remote = new THREE.Color();
     for (let i = 0; i < position.count; i++) {
         const x = stretch(position.getX(i)), z = stretch(position.getZ(i)) - 7;
@@ -178,15 +209,33 @@ function makeTurf(group, noise, random, herd, trees, time) {
                 grass *= mix(vec3(.55, .67, .89), vec3(1.02), sun);
                 turf = mix(turf, grass * (.77 + grain), farField);
             }
+            vec2 ground = field - vec2(0., 7.);
+            if (ground.y < -23.) {
+                vec2 castDir = vec2(0.);
+                #if NUM_DIR_LIGHTS > 0
+                    vec3 sun = inverseTransformDirection(directionalLights[0].direction, viewMatrix);
+                    castDir = -sun.xz / max(.29, sun.y);
+                #endif
+                ${farmShadow(house)}
+                ${farmShadow(barn)}
+                // A gravel apron by the sliding doors, a bend in the drive
+                // and a narrow walk out to the stairs.
+                float lane = abs(ground.y + 55. + .016 * (ground.x + 20.) * (ground.x + 20.));
+                float worn = max(lane - 1.21, abs(ground.x + 25.) - 13.);
+                float apron = length((ground - vec2(-14.2, -61.)) * vec2(.73, .9)) - 4.35;
+                float walk = max(abs(ground.x + 37.5) - .73, abs(ground.y + 63.2) - 4.65);
+                float edge = min(worn, min(apron, walk)) + texture2D(map, field * .026).g;
+                diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.77, 1.18, 3.8), 1. - smoothstep(.05, .96, edge));
+            }
             diffuseColor.rgb *= turf * shade;
         `);
-        // Fade into the sunlit field below the farmhouse on the sky dome.
+        // Match the distant fields just below the tree line on the sky dome.
         // Blue sky fog here would leave a bright line at the horizon.
         shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', `
             #ifdef USE_FOG
                 float day = smoothstep(.48, .92, fogColor.b);
                 vec3 haze = fogColor * mix(vec3(.72, .79, .67), vec3(.82, .77, .136), day);
-                float distanceFade = smoothstep(22., 85., vFogDepth) * (.9 + .11 * (turf.g - .6));
+                float distanceFade = smoothstep(63., 94., length(field)) * (.9 + .11 * (turf.g - .6));
                 gl_FragColor.rgb = mix(gl_FragColor.rgb, haze, distanceFade);
             #endif
         `);

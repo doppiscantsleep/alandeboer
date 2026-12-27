@@ -50,6 +50,22 @@ function timber(random) {
                 ctx.fill();
             }
         }
+        // Short splits run in from the cut ends and taper into the grain.
+        ctx.globalAlpha = 0.66;
+        ctx.fillStyle = '#34271d';
+        for (const edge of [0, 1024]) {
+            const direction = edge ? -1 : 1;
+            for (let i = 0; i < 8; i++) {
+                const y = random() * 192, length = 30 + random() ** 2 * 148;
+                ctx.beginPath();
+                ctx.moveTo(edge, grain(edge, y) - 1.4);
+                for (const t of [0.32, 0.51, 1, 0.51, 0.32, 0]) {
+                    const x = edge + direction * length * t;
+                    ctx.lineTo(x, grain(x, y) + (random() - 0.5) * 1.6);
+                }
+                ctx.fill();
+            }
+        }
         const image = ctx.getImageData(0, 0, 1024, 192);
         for (let i = 0; i < image.data.length; i += 4) {
             const fleck = (random() - 0.5) * 44;
@@ -58,30 +74,6 @@ function timber(random) {
         ctx.putImageData(image, 0, 0);
     });
     return new THREE.MeshStandardMaterial({ map, roughness: 0.89, bumpMap: map, bumpScale: 0.19 });
-}
-
-function enamel(random) {
-    const map = paint(1024, 256, ctx => {
-        ctx.fillStyle = '#133530';
-        ctx.fillRect(0, 0, 1024, 256);
-        ctx.strokeStyle = '#e3be78';
-        for (const pad of [12, 23]) {
-            ctx.lineWidth = pad === 12 ? 7 : 2;
-            ctx.strokeRect(pad, pad, 1024 - pad * 2, 256 - pad * 2);
-        }
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#fff4cf';
-        ctx.font = 'bold 101px Georgia, serif';
-        ctx.fillText('THE PASTURE', 512, 131, 780);
-        ctx.fillStyle = '#ecd09b';
-        ctx.font = 'bold 47px Georgia, serif';
-        ctx.fillText('Blade    ·    Frank    ·    Murray    ·    Tilly', 512, 202, 800);
-        for (let i = 0; i < 4500; i++) {
-            ctx.fillStyle = random() < 0.5 ? '#f7e8ba29' : '#0b17152f';
-            ctx.fillRect(random() * 1024, random() * 256, 1 + random() * 3, 1);
-        }
-    });
-    return new THREE.MeshStandardMaterial({ map, roughness: 0.45, metalness: 0.12 });
 }
 
 export function createPaddock(group) {
@@ -127,10 +119,11 @@ export function createPaddock(group) {
         strap(dark, side * 0.87, 1.123, 0, 0.167, 0.031, 0.171);
         strap(0x68605a, side * 0.87, 1.139, 0, 0.176, 0.006, 0.18);
     }
-    plank(0xb6b6ad, 0, 0.566, -0.039, 1.485, 0.089, 0.066, 0, 0, 0.487);
+    const braceAngle = 0.487;
+    plank(0xb6b6ad, 0, 0.566, -0.039, 1.485, 0.08, 0.066, 0, 0, braceAngle);
     for (const y of [0.194, 0.435, 0.675, 0.937]) {
         const end = y === 0.194 || y === 0.937;
-        plank(end ? oak : 0xbdbdb8, 0, y, 0.033, 1.518, end ? 0.146 : 0.092, 0.056, end ? 0 : Math.PI, 0, y < 0.5 ? Math.PI : 0);
+        plank(end ? oak : 0xbdbdb8, 0, y, 0.033, 1.518, end ? 0.14 : 0.072, 0.056, end ? 0 : Math.PI, 0, y < 0.5 ? Math.PI : 0);
         if (end) {
             strap(dark, -0.624, y, 0.066, 0.31, 0.053, 0.01);
             strap(dark, -0.866, y, 0.087, 0.148, 0.072, 0.012);
@@ -140,7 +133,13 @@ export function createPaddock(group) {
                 bolt(zinc, x, y, x < -0.8 ? 0.097 : x > 0 ? 0.065 : 0.075, 0.022, 0.014, 0.022, halfPi);
             }
         } else {
-            for (const x of [-0.716, 0.716]) bolt(dark, x, y, 0.065, 0.022, 0.012, 0.022, halfPi);
+            // Washer, carriage bolt and rear nut where each rail meets the brace or stile.
+            const braceX = (y - 0.566) / Math.tan(braceAngle);
+            for (const x of [-0.716, braceX, 0.716]) {
+                bolt(dark, x, y, 0.062, 0.031, 0.003, 0.031, halfPi);
+                bolt(zinc, x, y, 0.066, 0.019, 0.009, 0.019, halfPi);
+                bolt(dark, x, y, x === braceX ? -0.077 : -0.086, 0.021, 0.014, 0.021, halfPi);
+            }
         }
     }
     strap(dark, 0.686, 0.886, 0.067, 0.141, 0.042, 0.012);
@@ -148,13 +147,6 @@ export function createPaddock(group) {
     bolt(zinc, 0.766, 0.887, 0.112, 0.023, 0.258, 0.023, 0, 0, halfPi);
     bolt(zinc, 0.646, 0.921, 0.112, 0.021, 0.09, 0.021);
     for (const x of [0.686, 0.741, 0.865]) strap(dark, x, 0.886, 0.104, 0.022, 0.045, 0.05);
-
-    strap(0xb89957, 0, 0.91, 0.072, 0.73, 0.184, 0.022);
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.725, 0.18), enamel(random));
-    sign.position.set(0, 0.91, 0.084);
-    sign.receiveShadow = true;
-    gate.add(sign);
-    for (const x of [-0.32, 0.32]) bolt(0xe1be7d, x, 0.91, 0.086, 0.017, 0.008, 0.017, halfPi);
 
     // Low-tension woven tape between dark posts. Reuse one parabolic
     // profile at different spans, heights and inclines, even over the hill.

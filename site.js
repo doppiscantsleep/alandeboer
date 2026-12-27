@@ -9,7 +9,9 @@
         import { createMeadow } from './pasture/meadow.js';
         import { createPaddock } from './pasture/paddock.js';
         import { createLandscape } from './pasture/landscape.js';
-        import { createHerd, loadHerd, animateHerd, frameHerd } from './pasture/herd.js';
+        import { createHerd, loadHerd, frameHerd } from './pasture/herd.js';
+        import { createVisitor } from './pasture/visitor.js';
+        import { animateHerd } from './pasture/motion.js';
 
         // ── Renderer ──
         const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -1552,7 +1554,10 @@
             }
         }
 
-        addTarget = scene; // ── the beagle travels between worlds ──
+        // Indoor Clark and his toys travel with the desk.
+        const houseDog = new THREE.Group();
+        scene.add(houseDog);
+        addTarget = houseDog;
 
         // ── Clark the beagle ──
         // Proper tricolor: black saddle, tan head and flanks, white blaze,
@@ -3209,7 +3214,7 @@
         let touchHintTimer = 0;
         const touchHintText = th => {
             if (th === 'northPole') return 'left and right to walk<br>jump to hop<br>the buttons sit along the bottom';
-            if (th === 'pasture') return 'Drag to look around · Pinch to zoom<br>Tap the herd for names or the gate to call Clark';
+            if (th === 'pasture') return 'Drag to look around · Pinch to zoom<br>Tap an animal to say hello or the gate to call Clark';
             if (th === 'shop') return 'drag to look around<br>pinch to zoom<br>tap a pedal for the price, or tap the amp';
             if (th === 'hockey') return 'skate with the pad<br>shoot, pass, check, switch<br>start drops the puck';
             if (th === 'coldFront') return 'move with the pad<br>punch, kick, jump<br>start walks the street';
@@ -10103,7 +10108,7 @@
         // THE PASTURE — keep the expensive geometry and assets off the
         // startup path for visitors to the other worlds.
         const pastureHerd = createHerd(pastureGroup);
-        let psLandscape, psMeadow, psHerdLoad;
+        let psLandscape, psMeadow, psHerdLoad, psVisitor, psDogLoad;
         let psElapsed = 0;
         function preparePasture() {
             if (!psLandscape) {
@@ -10112,7 +10117,16 @@
                 psLandscape = createLandscape(pastureGroup, mobile, trees);
                 psMeadow = createMeadow(pastureGroup, mobile, pastureHerd.map(a => a.g.position), trees);
                 addInteract(createPaddock(pastureGroup), { theme: 'pasture', onClick: callClark });
-                pastureGroup.add(htBlanket.clone());
+                psVisitor = createVisitor(pastureGroup, (dog, ball) => {
+                    addInteract(dog, { theme: 'pasture', onClick: () => psVisitor.pet(psElapsed) });
+                    addInteract(ball, { theme: 'pasture', onClick: () => psVisitor.toss(psElapsed) });
+                }, fetchBall);
+            }
+            if (!psDogLoad) {
+                psDogLoad = psVisitor.load().catch(error => {
+                    psDogLoad = null;
+                    console.error('Clark could not be loaded', error);
+                });
             }
             if (!psHerdLoad) {
                 psHerdLoad = loadHerd(pastureHerd, a => addInteract(a.g, {
@@ -10829,24 +10843,18 @@
         let psGateView = null;
         controls.addEventListener('start', () => { psGateView = null; });
         const psFov = aspect => aspect < .8
-            ? THREE.MathUtils.clamp(98 - (aspect - .36) * 80, 67, 98)
+            ? THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(2 * Math.atan(.557 / aspect)), 72, 110)
             : THREE.MathUtils.clamp(78 / aspect, 49, 76);
         const psOpeningCamera = () => {
             const portrait = camera.aspect < .8;
             camera.fov = psFov(camera.aspect);
             camera.updateProjectionMatrix();
-            controls.target.set(0, portrait ? 1.07 : 1.17, -7.65);
-            camera.position.set(0, portrait ? 2.04 : 1.705, portrait ? -1.68 : -1.72);
-            frameHerd(pastureHerd, portrait);
-            psElapsed = 0;
+            controls.target.set(portrait ? -.18 : 0, portrait ? 1.07 : 1.17, -7.65);
+            camera.position.set(0, portrait ? 2.12 : 1.705, portrait ? -1.98 : -1.72);
+            // Reframing the camera doesn't send the animals back to
+            // their starting positions halfway through a walk.
+            for (const animal of pastureHerd) animal.portrait = portrait;
             psGateView = null;
-            // A terminal command can open the pasture while the monitor
-            // is in focus. Use the gate as its return point in that case.
-            if (zoomSaved) {
-                zoomSaved.cam.copy(camera.position);
-                zoomSaved.tgt.copy(controls.target);
-                zoomSaved.auto = false;
-            }
             controls.update();
         };
         const shopSavedCamera = { position: new THREE.Vector3(), target: new THREE.Vector3(), active: false };
@@ -11008,7 +11016,15 @@
                 psSavedCamera.active = true;
                 psSavedCamera.fov = camera.fov;
                 controls.autoRotate = false;
+                // The terminal can send us here while the desk is in focus.
+                monZoom = lapZoom = snakeActive = invActive = false;
+                if (zoomSavedFrom === 'lap') { drawMBIdle(); mbTex.needsUpdate = true; }
+                zoomSaved = zoomSavedFrom = null;
+                controls.enabled = true;
                 controls.maxDistance = 28;
+                frameHerd(pastureHerd, camera.aspect < .8);
+                psVisitor?.reset();
+                psElapsed = 0;
                 psOpeningCamera();
             }
             if (th === 'shop' && theme !== 'shop') {
@@ -11083,6 +11099,9 @@
             recallGroup.visible    = isRecall;
             huntGroup.visible      = isHunt;
             pastureGroup.visible   = isPasture;
+            deskGroup.visible = !isPasture && !isNP && !isCart;
+            houseDog.visible = deskGroup.visible;
+            dustPoints.visible = deskGroup.visible;
             if (isPasture) {
                 controls.autoRotate = false;
                 preparePasture();
@@ -11235,7 +11254,7 @@
                 : isWin31
                 ? 'ok to log on &nbsp;·&nbsp; open a group &nbsp;·&nbsp; file, exit windows returns to the room'
                 : isPasture
-                ? 'Select an animal for its name &nbsp;·&nbsp; Select the gate to call Clark'
+                ? 'Select an animal to say hello &nbsp;·&nbsp; Select the gate to call Clark'
                 : isShop
                 ? 'click a pedal for the price &nbsp;·&nbsp; click the amp and clark looks over'
                 : isRoom ? hint.dataset.orbit
@@ -11258,7 +11277,7 @@
                 : isWin31
                 ? 'Windows for Workgroups 3.11. Log on, then open Program Manager apps. File, Exit Windows returns to the room.'
                 : isPasture
-                ? 'The pasture. Blade, Frank, Murray, and Tilly. Click a horse, or click the gate and Clark comes to the fence.'
+                ? 'The pasture. Blade, Frank, Murray, and Tilly. Select a horse or donkey to say hello. Select the gate to call Clark, then tap him to pet him.'
                 : isShop
                 ? 'The shop. A December bench of used gear. Click a pedal for the price, or click the amp and Clark looks over.'
                 : isRoom
@@ -12056,7 +12075,7 @@
                 map: heartTex, transparent: true, opacity: 0, depthWrite: false }));
             spr.scale.setScalar(0.11);
             spr.visible = false;
-            scene.add(spr);
+            houseDog.add(spr);
             hearts.push(spr);
         }
         let petStart = -10, petUntil = -10;
@@ -12078,7 +12097,7 @@
             map: clarkTagTex, transparent: true, opacity: 0, depthWrite: false }));
         clarkTag.scale.set(0.42, 0.14, 1);
         clarkTag.visible = false;
-        scene.add(clarkTag);
+        houseDog.add(clarkTag);
         let labelUntil = -10;
         const petDog = () => {
             const tn = clock.getElapsedTime();
@@ -12438,7 +12457,7 @@
         dreamSprite.center.set(0.17, 0.12);
         dreamSprite.visible = false;
         dreamSprite.renderOrder = 4;
-        scene.add(dreamSprite);
+        houseDog.add(dreamSprite);
         const dreamRight = new THREE.Vector3();
         let dreamCursor = -1;
         let dreamShown = 0;
@@ -12516,12 +12535,12 @@
             const candidates = [];
             for (const rec of interactRecords) {
                 if (rec.when && !rec.when()) continue;
-                if (rec.theme === 'global' || rec.theme === theme) candidates.push(...rec.meshes);
+                if (rec.theme === theme || (rec.theme === 'global' && theme !== 'pasture')) candidates.push(...rec.meshes);
             }
             const hits = raycaster.intersectObjects(candidates, false);
             // The dream is a picture, not a button. Opaque parts of it sit in
             // front of whatever is behind, so a click there doesn't fall through.
-            if (dreamSprite.visible && dreamOpacity > 0.35 && dreamPixels[dreamShown]) {
+            if (houseDog.visible && dreamSprite.visible && dreamOpacity > 0.35 && dreamPixels[dreamShown]) {
                 const bubbleHits = raycaster.intersectObject(dreamSprite, false);
                 if (bubbleHits.length && (!hits.length || bubbleHits[0].distance < hits[0].distance)) {
                     const uv = bubbleHits[0].uv;
@@ -12563,7 +12582,7 @@
             if (hit) hit.rec.onClick(hit.point);
         });
 
-        // ── Global: the beagle and the monitor exist in every world ──
+        // Shared beagle and desk controls
         addInteract(dogGroup, { theme: 'global', onClick: petDog });
         addInteract(mbScrMesh, {
             theme: 'global',
@@ -13203,6 +13222,7 @@
         function greetAnimal(a) {
             const tn = clock.getElapsedTime();
             document.getElementById('hint').classList.add('pasture-hint-seen');
+            a.requested = !prefersReducedMotion();
             a.labelUntil = tn + 4.5;
             a.noticeUntil = tn + 3.2;
             a.nodUntil = tn + 1.3;
@@ -13210,16 +13230,18 @@
         }
 
         function callClark() {
-            const tn = clock.getElapsedTime();
-            if (dogState.mode === 'fetching') settleFetchBall();
-            dogState.mode = 'greeting';
-            dogState.greetPhase = 'toGate';
+            psVisitor.call();
+            for (const a of pastureHerd) a.labelUntil = 0;
+            if (!prefersReducedMotion()) {
+                const nearest = pastureHerd.reduce((a, b) => a.g.position.z > b.g.position.z ? a : b);
+                nearest.requested = true;
+            }
             document.getElementById('hint').classList.add('pasture-hint-seen');
             // From the latch, Clark would be directly below the lens.
             // Step sideways to see him arrive. Dragging immediately takes over.
             const from = camera.position.clone(), target = controls.target.clone();
-            const side = new THREE.Vector3(3.1, 1.95, .28);
-            const gate = new THREE.Vector3(.02, .86, -4.16);
+            const side = new THREE.Vector3(2.06, 1.04, -.84);
+            const gate = new THREE.Vector3(camera.aspect < .8 ? -.18 : -.04, .775, -3.38);
             const startFov = camera.fov;
             let elapsed = 0;
             psGateView = delta => {
@@ -13227,12 +13249,10 @@
                 const u = prefersReducedMotion() ? 1 : THREE.MathUtils.smoothstep(elapsed, 0, 1.55);
                 camera.position.lerpVectors(from, side, u);
                 controls.target.lerpVectors(target, gate, u);
-                camera.fov = THREE.MathUtils.lerp(startFov, camera.aspect < .8 ? 70 : 46, u);
+                camera.fov = THREE.MathUtils.lerp(startFov, camera.aspect < .8 ? 72 : 45, u);
                 camera.updateProjectionMatrix();
                 if (u === 1) psGateView = null;
             };
-            dogState.modeStart = tn;
-            dogState.walkUntil = Math.max(dogState.walkUntil, tn + 28);
         }
 
         // ── THE SHOP ──
@@ -13381,21 +13401,7 @@
         let wallDt = 0;
         clock.getElapsedTime = () => decorT;
 
-        function animate() {
-            requestAnimationFrame(animate);
-            const sample = readWall();
-            const rawDt = sample - lastWallT;
-            lastWallT = sample;
-            wallT = sample;
-            wallDt = Math.min(Math.max(rawDt, 0), 0.1);
-            const calm = prefersReducedMotion();
-            decorT += calm ? wallDt * CALM_RATE : wallDt;
-            const t = decorT;
-            const dt = calm ? wallDt * CALM_RATE : wallDt;
-            perfWatch(rawDt);
-            const b = params.brightness;
-            const c = params.color;
-
+        function animateHouseDog(t, dt) {
             // ── Dog AI/animation ──
             const ds = dogState;
             let moveTarget = null;
@@ -13469,33 +13475,6 @@
                     ds.mode = 'walking';
                     ds.modeStart = t;
                 }
-            } else if (ds.mode === 'greeting') {
-                if (theme !== 'pasture') {
-                    ds.mode = 'walking';
-                    ds.modeStart = t;
-                } else if (ds.greetPhase !== 'looking') {
-                    moveTarget = [0.2, -2.72];
-                    const gdx = moveTarget[0] - ds.pos[0], gdz = moveTarget[1] - ds.pos[1];
-                    if (Math.hypot(gdx, gdz) < 0.2) {
-                        ds.greetPhase = 'looking';
-                        ds.greetUntil = t + 3.4;
-                        ds.facing = Math.PI;
-                        let best = null, bestD = 1e9;
-                        for (const a of pastureHerd) {
-                            const d = Math.hypot(a.g.position.x - ds.pos[0], a.g.position.z - ds.pos[1]);
-                            if (d < bestD) { best = a; bestD = d; }
-                        }
-                        if (best) greetAnimal(best);
-                    }
-                } else {
-                    moveTarget = null;
-                    ds.facing = Math.PI;
-                    if (t > ds.greetUntil) {
-                        ds.mode = 'walking';
-                        ds.modeStart = t;
-                        ds.walkUntil = Math.max(ds.walkUntil, t + 20);
-                    }
-                }
             } else if (ds.mode === 'listening') {
                 if (theme !== 'room' || t > ds.listenUntil) {
                     ds.mode = 'walking';
@@ -13536,7 +13515,7 @@
                     }
                 }
             }
-            const speed = ds.mode === 'fetching' ? 0.95 : ds.mode === 'greeting' ? 0.85 : ds.mode === 'listening' ? 0.72 : 0.55;
+            const speed = ds.mode === 'fetching' ? 0.95 : ds.mode === 'listening' ? 0.72 : 0.55;
             if (moveTarget) {
                 const dx = moveTarget[0] - ds.pos[0], dz = moveTarget[1] - ds.pos[1];
                 const dist = Math.hypot(dx, dz);
@@ -13565,9 +13544,6 @@
                     } else if (roll4 < 0.72 && !prefersReducedMotion()) {
                         ds.mode = 'shake';
                         ds.shakeUntil = t + 0.9 + Math.random() * 0.3;
-                    } else if (theme === 'pasture' && !prefersReducedMotion()) {
-                        ds.mode = 'greeting';
-                        ds.greetPhase = 'toGate';
                     }
                     ds.modeStart = t;
                 } else if (dist > 0.01) {
@@ -13584,7 +13560,7 @@
             dogGroup.position.z = ds.pos[1];
             dogGroup.rotation.y = ds.facing;
 
-            const isMoving = (ds.mode === 'walking' || ds.mode === 'goingToBed' || ds.mode === 'fetching' || ds.mode === 'zoomies' || (ds.mode === 'greeting' && ds.greetPhase !== 'looking') || (ds.mode === 'listening' && ds.listenPhase !== 'sitting'));
+            const isMoving = (ds.mode === 'walking' || ds.mode === 'goingToBed' || ds.mode === 'fetching' || ds.mode === 'zoomies' || (ds.mode === 'listening' && ds.listenPhase !== 'sitting'));
             const lerpK = Math.min(1, dt * 5);
             let headPitch = 0, headYaw = 0;
             if (isMoving) {
@@ -13660,15 +13636,6 @@
                     clarkSnoreAt = t + 4.6;
                     snore();
                 }
-            } else if (ds.mode === 'greeting') {
-                // At the gate, looking up at whoever came over, tail going
-                const setK = Math.min(1, dt * 5);
-                [legFL, legFR, legBL, legBR].forEach(l => l.rotation.x += (0 - l.rotation.x) * setK);
-                dogGroup.position.y += (0 - dogGroup.position.y) * setK;
-                tail.rotation.y = Math.sin(t * 16) * 0.55;
-                headPitch = -0.32;
-                earL.rotation.x = Math.sin(t * 7) * 0.1;
-                earR.rotation.x = Math.sin(t * 7 + 0.4) * 0.1;
             } else if (ds.mode === 'listening' && ds.listenPhase === 'sitting') {
                 // On his feet, looking up at the guitar, tail going
                 const setK = Math.min(1, dt * 5);
@@ -13770,6 +13737,24 @@
                 if (ds.mode !== 'roll' && ds.mode !== 'shake') dogGroup.rotation.z = 0;   // roll/shake own this axis while active
                 dogGroup.rotation.x = 0;   // otherwise only zero-g ever touches this axis, and it must not linger
             }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const sample = readWall();
+            const rawDt = sample - lastWallT;
+            lastWallT = sample;
+            wallT = sample;
+            wallDt = Math.min(Math.max(rawDt, 0), 0.1);
+            const calm = prefersReducedMotion();
+            decorT += calm ? wallDt * CALM_RATE : wallDt;
+            const t = decorT;
+            const dt = calm ? wallDt * CALM_RATE : wallDt;
+            perfWatch(rawDt);
+            const b = params.brightness;
+            const c = params.color;
+
+            if (theme !== 'pasture') animateHouseDog(t, dt);
 
             tintColor.copy(coolMon).lerp(warmMon, c);
 
@@ -15400,8 +15385,8 @@
                 if (psGateView) psGateView(wallDt);
                 const wind = psLandscape(scene, hemiLight, fillLight, params, dt, calm);
                 psMeadow(wind);
-                animateHerd(pastureHerd, psElapsed, dt, t, calm, camera,
-                    dogState.mode === 'greeting' ? dogGroup.position : null);
+                const guest = psVisitor.update(psElapsed, dt, calm, camera, pastureHerd);
+                animateHerd(pastureHerd, psElapsed, dt, t, calm, camera, guest);
                 if (soundOn && audioCtx && t > psNextBird) {
                     psNextBird = t + 9 + Math.random() * 12;
                     if (Math.random() < 0.22) nicker(Math.random() < 0.3);
@@ -15646,14 +15631,10 @@
                 traceEl.classList.toggle('hidden', monZoom || lapZoom || theme !== 'room');
                 if (theme !== 'room' || wallT > rmTraceT0 + hopSpan + 6.4) endTrace();
             }
-            const showDesk = theme !== 'northPole' && theme !== 'hockey' && theme !== 'coldFront' && theme !== 'yardDash' && theme !== 'bridleRoad' && theme !== 'saltLine' && theme !== 'coldAisle' && theme !== 'squallLine' && theme !== 'win31';
-            deskGroup.visible = showDesk;
-            deskOccupant.visible = showDesk && !(monZoom || lapZoom || zoomSaved);
-            dogGroup.visible = showDesk;
-            dustPoints.visible = theme !== 'northPole' && theme !== 'hockey' && theme !== 'coldFront' && theme !== 'yardDash' && theme !== 'bridleRoad' && theme !== 'saltLine' && theme !== 'coldAisle' && theme !== 'squallLine' && theme !== 'win31';
+            deskOccupant.visible = deskGroup.visible && !(monZoom || lapZoom || zoomSaved);
             if (monZoom && snakeActive) stepSnake(wallT);
             if (monZoom && invActive) { stepInvaders(wallT); stepInvBullets(wallT, wallDt); }
-            if (wallT - monLastDraw > ((snakeActive || invActive) ? 0.05 : monZoom ? 0.2 : 0.5)) {
+            if (deskGroup.visible && wallT - monLastDraw > ((snakeActive || invActive) ? 0.05 : monZoom ? 0.2 : 0.5)) {
                 monLastDraw = wallT;
                 if (monZoom || (zoomSaved && zoomSavedFrom === 'mon')) drawAbout(t - monZoomStart);
                 else if (!monZoom) drawMonitor(t);

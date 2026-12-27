@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { meadowHeight } from './meadow.js';
+import { createFarmstead } from './farmstead.js';
 
 const { lerp, smoothstep } = THREE.MathUtils;
 
@@ -33,7 +34,16 @@ function farmSky(group, farm) {
                 float u = .321 + atan(dir.x, -dir.z) / 3.141593;
                 float v = .181 + asin(dir.y) * 1.44;
                 u += drift * smoothstep(.29, .74, v);
-                vec3 rgb = texture2D(farm, vec2(u, v)).rgb;
+                // Use an unbuilt stretch of the tree line behind the 3D farm.
+                // Fold U the same way as mirrored wrapping so the photograph's
+                // old buildings never reappear when looking back over the gate.
+                float across = 1. - abs(mod(u, 2.) - 1.);
+                vec3 rgb = texture2D(farm, vec2(across, v)).rgb;
+                float houses = smoothstep(.152, .172, across) - smoothstep(.279, .299, across);
+                float shed = smoothstep(.415, .432, across) - smoothstep(.451, .468, across);
+                float mask = (houses + shed) * (1. - smoothstep(.244, .26, v));
+                rgb = mix(rgb, texture2D(farm, vec2(across + .47, v)).rgb, mask);
+                rgb = mix(vec3(.237, .286, .016), rgb, smoothstep(.01, .145, v));
                 float sky = smoothstep(.211, .295, v);
                 rgb = mix(rgb, vec3(.026,.126,.36), smoothstep(.89, 1.26, v));
                 float glow = max(0., dot(dir, sunDir));
@@ -68,9 +78,9 @@ function woodlot(group, atlas, trunks) {
     const vertices = [], uvs = [], colors = [], indices = [];
     let seed = 7393;
     const rand = () => (seed = Math.imul(seed, 16807) >>> 0) / 4294967296;
-    function tree(x, z, height, type) {
+    function tree(x, z, height, type, hedge = false) {
         trunks.push([x, z, height]);
-        const base = meadowHeight(x, z) - .29;
+        const base = meadowHeight(x, z) - (hedge ? .49 * height : .37);
         const yaw = Math.atan2(-x, -7 - z) + (rand() - .5) * .82;
         const size = height / 724;
         const tone = .73 + rand() * .33;
@@ -97,6 +107,22 @@ function woodlot(group, atlas, trunks) {
     for (const cluster of [[-10,-13,6,0], [-13,-16,8,3], [11.4,-15,7.9,2], [9.8,-19,4.8,1],
                             [12,-22,6,1], [8.7,-22,3.3,1], [-8,6,8,2], [9,4,6,3], [10,6,5,0]]) {
         tree(...cluster);
+    }
+    // A low shelterbelt recedes behind the roofs. Keep it low enough
+    // that the chimney and cupola have a clear silhouette.
+    for (let x = -51; x < 21; x += 2 + 2.2 * rand()) {
+        tree(x, -82 - 5 * rand(), 3.5 + rand() * 3.2, Math.floor(rand() * 4));
+    }
+    // Individual windbreaks leave the sightline to the balcony clear.
+    for (const cluster of [[-44,-74,9,2], [-42,-65,7,0], [-39,-77,9,3],
+                            [-29,-79,10,2], [-22,-72,10.1,1], [-20,-68,6,3],
+                            [-21,-63,4.4,1], [-5,-76,9,0], [0,-73,8.7,3], [2,-64,6.2,1]]) {
+        tree(...cluster);
+    }
+    for (const [x, z, h, type] of [[-41,-69,4,2], [-40,-67,3.2,0], [-35,-66,2.4,0],
+             [-28,-65,2.1,2], [-26,-65,3,0], [-24,-66,3.7,0], [-22,-65,2.5,2],
+             [-20,-64,3,0], [-20,-62,2.4,2], [-5,-60,2.9,0], [-2,-61,3.8,2], [-1,-66,4.8,0]]) {
+        tree(x, z, h, type, true);
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
@@ -147,6 +173,7 @@ export function createLandscape(group, mobile, trunks) {
     const sky = dome.material.uniforms;
     const leaves = woodlot(group, trees, trunks);
     const birds = swallows(group);
+    const updateFarmLights = createFarmstead(group);
     const sun = new THREE.DirectionalLight();
     sun.castShadow = true;
     sun.target.position.set(0, 0, -7);
@@ -180,6 +207,7 @@ export function createLandscape(group, mobile, trunks) {
         scene.fog.density = .009 + late * .005;
         dome.visible = !!farm.image;
         leaves.visible = !!trees.image;
+        updateFarmLights(late, brightness);
         sky.evening.value = late;
         sky.light.value = Math.pow(brightness, .52) * (1 - .28 * late);
         sky.haze.value = lampBrightness;
