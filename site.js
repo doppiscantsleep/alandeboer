@@ -6,6 +6,11 @@
         import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
         import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
+        import { createMeadow } from './pasture/meadow.js';
+        import { createPaddock } from './pasture/paddock.js';
+        import { createLandscape } from './pasture/landscape.js';
+        import { createHerd, loadHerd, animateHerd, frameHerd } from './pasture/herd.js';
+
         // ── Renderer ──
         const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -152,7 +157,7 @@
 
         let resumeTimer;
         const applyAutoRotate = () => {
-            controls.autoRotate = !prefersReducedMotion() && controls.enabled;
+            controls.autoRotate = theme !== 'pasture' && !prefersReducedMotion() && controls.enabled;
         };
         controls.addEventListener('start', () => { controls.autoRotate = false; clearTimeout(resumeTimer); });
         controls.addEventListener('end',  () => { resumeTimer = setTimeout(applyAutoRotate, 3500); });
@@ -3204,7 +3209,7 @@
         let touchHintTimer = 0;
         const touchHintText = th => {
             if (th === 'northPole') return 'left and right to walk<br>jump to hop<br>the buttons sit along the bottom';
-            if (th === 'pasture') return 'drag to look around<br>pinch to zoom<br>tap a horse, or the gate, and clark comes over';
+            if (th === 'pasture') return 'Drag to look around · Pinch to zoom<br>Tap the herd for names or the gate to call Clark';
             if (th === 'shop') return 'drag to look around<br>pinch to zoom<br>tap a pedal for the price, or tap the amp';
             if (th === 'hockey') return 'skate with the pad<br>shoot, pass, check, switch<br>start drops the puck';
             if (th === 'coldFront') return 'move with the pad<br>punch, kick, jump<br>start walks the street';
@@ -10095,340 +10100,30 @@
         let htSkyLastTime = -1;
         let htNextBay = 4, htNextChirp = 6;
 
-        addTarget = pastureGroup;
-
-        // ═══════════════════════════════
-        //  THE PASTURE — Blade, Frank, Murray, and Tilly.
-        //  A board fence behind the desk, late light on the grass.
-        //  Click a horse for its name. Click the gate and Clark comes to look.
-        // ═══════════════════════════════
-
-        const psGrassCv = mkCanvas(1024, 1024);
-        {
-            const g = psGrassCv.getContext('2d');
-            g.fillStyle = '#5e7a38';
-            g.fillRect(0, 0, 1024, 1024);
-            for (let i = 0; i < 1400; i++) {
-                g.fillStyle = ['#6d8a42', '#547232', '#7e9650', '#4e6830', '#8aa45a'][(Math.random() * 5) | 0];
-                g.globalAlpha = 0.22 + Math.random() * 0.4;
-                g.beginPath();
-                g.ellipse(Math.random() * 1024, Math.random() * 1024, 4 + Math.random() * 22, 3 + Math.random() * 12, Math.random() * 3, 0, Math.PI * 2);
-                g.fill();
+        // THE PASTURE — keep the expensive geometry and assets off the
+        // startup path for visitors to the other worlds.
+        const pastureHerd = createHerd(pastureGroup);
+        let psLandscape, psMeadow, psHerdLoad;
+        let psElapsed = 0;
+        function preparePasture() {
+            if (!psLandscape) {
+                const mobile = isTouchDevice || innerWidth < 800;
+                const trees = [];
+                psLandscape = createLandscape(pastureGroup, mobile, trees);
+                psMeadow = createMeadow(pastureGroup, mobile, pastureHerd.map(a => a.g.position), trees);
+                addInteract(createPaddock(pastureGroup), { theme: 'pasture', onClick: callClark });
+                pastureGroup.add(htBlanket.clone());
             }
-            g.globalAlpha = 1;
-            for (let i = 0; i < 500; i++) {
-                g.fillStyle = Math.random() < 0.75 ? '#e7e2c0' : '#e2c84a';
-                g.globalAlpha = 0.45 + Math.random() * 0.4;
-                g.beginPath();
-                g.arc(Math.random() * 1024, Math.random() * 1024, 1 + Math.random() * 1.5, 0, Math.PI * 2);
-                g.fill();
+            if (!psHerdLoad) {
+                psHerdLoad = loadHerd(pastureHerd, a => addInteract(a.g, {
+                    theme: 'pasture',
+                    onClick: () => greetAnimal(a),
+                })).catch(error => {
+                    psHerdLoad = null;
+                    console.error('The herd could not be loaded', error);
+                });
             }
-            g.globalAlpha = 1;
         }
-        const psGrassTex = new THREE.CanvasTexture(psGrassCv);
-        psGrassTex.colorSpace = THREE.SRGBColorSpace;
-        psGrassTex.anisotropy = MAX_ANISO;
-        const psGround = new THREE.Mesh(new THREE.PlaneGeometry(52, 52),
-            new THREE.MeshStandardMaterial({ map: psGrassTex, roughness: 1 }));
-        psGround.rotation.x = -Math.PI / 2;
-        psGround.receiveShadow = true;
-        addTarget.add(psGround);
-
-        const psDirtCv = mkCanvas(256, 128);
-        {
-            const g = psDirtCv.getContext('2d');
-            g.fillStyle = '#5d7038';
-            g.fillRect(0, 0, 256, 128);
-            g.fillStyle = '#7a6240';
-            g.beginPath();
-            g.ellipse(128, 64, 108, 52, 0, 0, Math.PI * 2);
-            g.fill();
-            for (let i = 0; i < 420; i++) {
-                g.fillStyle = Math.random() < 0.45 ? '#6a8a40' : (Math.random() < 0.5 ? '#8a6a42' : '#5c4a30');
-                g.globalAlpha = 0.35;
-                g.beginPath();
-                g.ellipse(Math.random() * 256, Math.random() * 128, 4 + Math.random() * 14, 3 + Math.random() * 8, Math.random(), 0, Math.PI * 2);
-                g.fill();
-            }
-            g.globalAlpha = 1;
-        }
-        const psDirt = new THREE.Mesh(new THREE.PlaneGeometry(13.4, 6.5),
-            new THREE.MeshStandardMaterial({ map: asTex(psDirtCv), roughness: 1 }));
-        psDirt.rotation.x = -Math.PI / 2;
-        psDirt.position.set(-0.5, 0.008, -6.75);
-        psDirt.receiveShadow = true;
-        addTarget.add(psDirt);
-        const psPath = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 3.4),
-            new THREE.MeshStandardMaterial({ color: 0xb09a6a, roughness: 1 }));
-        psPath.rotation.x = -Math.PI / 2;
-        psPath.position.set(0.15, 0.006, -1.9);
-        psPath.receiveShadow = true;
-        addTarget.add(psPath);
-
-        // Weathered board fence. The near side has a gate, so Clark can come up to it.
-        const psPost = lm(0x6b5640, 0, 0, 0.95);
-        const psRail = lm(0xe4dcc8, 0, 0, 0.9);
-        const psRailY = [0.42, 0.78, 1.12];
-        const psPostAt = (x, z) => box(0.1, 1.28, 0.1, psPost, x, 0.64, z);
-        for (let x = -7.2; x <= 6.2; x += 1.7) {
-            if (Math.abs(x) < 0.9) continue;
-            psPostAt(x, -3.55);
-        }
-        psPostAt(-7.2, -3.55);
-        psPostAt(6.2, -3.55);
-        for (let x = -7.2; x <= 6.2; x += 1.7) psPostAt(x, -10);
-        for (let z = -10; z <= -3.55; z += 1.7) {
-            psPostAt(-7.2, z);
-            psPostAt(6.2, z);
-        }
-        psRailY.forEach(y => {
-            box(6.4, 0.055, 0.045, psRail, -3.98, y, -3.55);
-            box(5.4, 0.055, 0.045, psRail, 3.48, y, -3.55);
-            box(13.5, 0.055, 0.045, psRail, -0.5, y, -10);
-            box(0.045, 0.055, 6.5, psRail, -7.2, y, -6.78);
-            box(0.045, 0.055, 6.5, psRail, 6.2, y, -6.78);
-        });
-
-        const psGate = new THREE.Group();
-        psGate.position.set(0, 0, -3.55);
-        addTarget.add(psGate);
-        const psGateBox = (w, h, d, mat, x, y, z, rz = 0) => {
-            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-            m.position.set(x, y, z);
-            m.rotation.z = rz;
-            m.castShadow = m.receiveShadow = true;
-            psGate.add(m);
-            return m;
-        };
-        psGateBox(0.1, 1.35, 0.1, psPost, -0.68, 0.67, 0);
-        psGateBox(0.1, 1.35, 0.1, psPost, 0.68, 0.67, 0);
-        psRailY.forEach(y => psGateBox(1.28, 0.055, 0.05, psRail, 0, y, 0.02));
-        psGateBox(1.45, 0.06, 0.05, psPost, 0, 0.62, 0.02, 0.85);
-        const psSignCv = mkCanvas(640, 280);
-        {
-            const g = psSignCv.getContext('2d');
-            g.fillStyle = '#f3ead6';
-            g.fillRect(0, 0, 640, 280);
-            g.strokeStyle = '#6a5438';
-            g.lineWidth = 14;
-            g.strokeRect(10, 10, 620, 260);
-            g.fillStyle = '#3a2c1c';
-            g.textAlign = 'center';
-            g.font = 'bold 54px sans-serif';
-            g.fillText('THE PADDOCK', 320, 88);
-            g.font = '32px sans-serif';
-            g.fillText('BLADE    ·    FRANK    ·    MURRAY', 320, 162);
-            g.font = 'bold 36px sans-serif';
-            g.fillText('TILLY', 320, 220);
-        }
-        const psSign = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 0.68),
-            new THREE.MeshStandardMaterial({ map: asTex(psSignCv), roughness: 0.9 }));
-        psSign.position.set(0, 1.62, 0.06);
-        psGate.add(psSign);
-
-        // Hay, a trough, and Clark's blanket in the grass by his usual nap spot.
-        const psHay = lm(0xc6a24a, 0, 0, 1);
-        box(0.7, 0.38, 0.45, psHay, -5.4, 0.22, -8.7);
-        box(0.55, 0.32, 0.4, psHay, -4.85, 0.5, -8.85, 0, 0.4, 0.08);
-        const psTrough = lm(0x8a9290, 0, 0, 0.4, 0.55);
-        box(1.35, 0.28, 0.52, psTrough, 4.5, 0.28, -5.15);
-        const psWater = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 0.36),
-            new THREE.MeshStandardMaterial({ color: 0x6a9aa4, roughness: 0.15, metalness: 0.25 }));
-        psWater.rotation.x = -Math.PI / 2;
-        psWater.position.set(4.5, 0.4, -5.15);
-        addTarget.add(psWater);
-        box(0.72, 0.025, 0.84, lm(0x3f6a44, 0, 0, 1), BEDX, 0.02, BEDZ);
-
-        const pastureHerd = [];
-        const makeEquine = opts => {
-            const s = opts.scale;
-            const g = new THREE.Group();
-            const coat = lm(opts.coat, 0, 0, 0.93);
-            const maneMat = lm(opts.mane, 0, 0, 0.96);
-            const dark = lm(opts.dark || 0x241810, 0, 0, 0.8);
-            const pale = lm(opts.pale || opts.coat, 0, 0, 0.93);
-            const hoof = lm(0x2a2218, 0, 0, 0.55);
-            const white = lm(0xf4efe6, 0, 0, 0.9);
-            const put = (parent, w, h, d, mat, x, y, z) => {
-                const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-                m.position.set(x, y, z);
-                m.castShadow = m.receiveShadow = true;
-                parent.add(m);
-                return m;
-            };
-            const body = new THREE.Group();
-            body.position.y = 1.12 * s;
-            g.add(body);
-            put(body, 0.36 * s, 0.40 * s, 1.08 * s, coat, 0, 0, 0);
-            put(body, 0.38 * s, 0.32 * s, 0.36 * s, coat, 0, 0.03 * s, -0.42 * s);
-            put(body, 0.32 * s, 0.28 * s, 0.28 * s, coat, 0, -0.04 * s, 0.50 * s);
-            const neck = new THREE.Group();
-            neck.position.set(0, 0.16 * s, 0.48 * s);
-            neck.rotation.x = opts.graze ? 0.42 : -0.62;
-            body.add(neck);
-            put(neck, 0.15 * s, 0.50 * s, 0.16 * s, coat, 0, 0.24 * s, 0);
-            put(neck, 0.055 * s, 0.46 * s, 0.07 * s, maneMat, 0, 0.28 * s, -0.07 * s);
-            const head = new THREE.Group();
-            head.position.set(0, 0.48 * s, 0.02 * s);
-            head.rotation.x = opts.graze ? 0.9 : 0.52;
-            neck.add(head);
-            put(head, 0.15 * s, 0.18 * s, 0.28 * s, coat, 0, 0.02 * s, 0.08 * s);
-            put(head, 0.11 * s, 0.09 * s, 0.18 * s, pale, 0, -0.055 * s, 0.22 * s);
-            put(head, 0.09 * s, 0.045 * s, 0.03 * s, dark, 0, -0.06 * s, 0.31 * s);
-            const eye = lm(0x140e0c, 0, 0, 0.35);
-            put(head, 0.02 * s, 0.028 * s, 0.015 * s, eye, -0.075 * s, 0.04 * s, 0.18 * s);
-            put(head, 0.02 * s, 0.028 * s, 0.015 * s, eye, 0.075 * s, 0.04 * s, 0.18 * s);
-            if (opts.star) put(head, 0.04 * s, 0.07 * s, 0.012 * s, white, 0, 0.05 * s, 0.215 * s);
-            const earH = (opts.donkey ? 0.24 : 0.13) * s;
-            const earL = new THREE.Group();
-            earL.position.set(-0.045 * s, 0.12 * s, 0);
-            head.add(earL);
-            put(earL, 0.03 * s, earH, 0.02 * s, coat, 0, earH * 0.5, 0);
-            const earR = new THREE.Group();
-            earR.position.set(0.045 * s, 0.12 * s, 0);
-            head.add(earR);
-            put(earR, 0.03 * s, earH, 0.02 * s, coat, 0, earH * 0.5, 0);
-            if (opts.donkey) {
-                put(body, 0.055 * s, 0.03 * s, 0.72 * s, dark, 0, 0.21 * s, -0.02 * s);
-                put(body, 0.40 * s, 0.03 * s, 0.07 * s, dark, 0, 0.20 * s, 0.08 * s);
-            }
-            const tail = new THREE.Group();
-            tail.position.set(0, 0.08 * s, -0.62 * s);
-            body.add(tail);
-            put(tail, 0.045 * s, 0.46 * s, 0.045 * s, maneMat, 0, -0.2 * s, 0);
-            put(tail, 0.03 * s, 0.28 * s, 0.03 * s, maneMat, 0.03 * s, -0.28 * s, 0);
-            const legs = [];
-            [[-0.11, 0.34], [0.11, 0.34], [-0.12, -0.40], [0.12, -0.40]].forEach(([lx, lz]) => {
-                const leg = new THREE.Group();
-                leg.position.set(lx * s, -0.18 * s, lz * s);
-                body.add(leg);
-                put(leg, 0.09 * s, 0.92 * s, 0.09 * s, coat, 0, -0.42 * s, 0);
-                if (opts.socks) put(leg, 0.096 * s, 0.18 * s, 0.096 * s, white, 0, -0.72 * s, 0);
-                put(leg, 0.10 * s, 0.08 * s, 0.12 * s, hoof, 0, -0.90 * s, 0.02 * s);
-                legs.push(leg);
-            });
-            const tagCv = mkCanvas(256, 64);
-            const tg = tagCv.getContext('2d');
-            tg.fillStyle = 'rgba(28, 22, 14, 0.72)';
-            tg.fillRect(24, 6, 208, 52);
-            tg.font = 'bold 40px sans-serif';
-            tg.textAlign = 'center';
-            tg.fillStyle = '#f6f1e4';
-            tg.fillText(opts.name.toUpperCase(), 128, 46);
-            const tag = new THREE.Sprite(new THREE.SpriteMaterial({
-                map: asTex(tagCv), transparent: true, depthWrite: false,
-            }));
-            tag.position.set(0, (opts.donkey ? 2.45 : 2.25) * s, 0.15 * s);
-            tag.scale.set(1.45, 0.38, 1);
-            tag.material.depthTest = false;
-            tag.renderOrder = 10;
-            tag.visible = false;
-            g.add(tag);
-            g.position.set(opts.home[0], 0, opts.home[1]);
-            g.rotation.y = opts.yaw;
-            addTarget.add(g);
-            const rec = {
-                g, body, neck, head, earL, earR, tail, legs, tag,
-                name: opts.name,
-                donkey: !!opts.donkey,
-                home: opts.home.slice(),
-                dest: opts.home.slice(),
-                phase: opts.graze ? 'graze' : 'idle',
-                until: 4 + pastureHerd.length * 1.6,
-                noticeUntil: 0,
-                nodUntil: 0,
-                labelUntil: 0,
-                holdUntil: 0,
-                ph: pastureHerd.length * 1.7,
-            };
-            pastureHerd.push(rec);
-            return rec;
-        };
-        // Coats are just so the four of them read apart. The names are the real ones.
-        makeEquine({ name: 'Blade', coat: 0x3a2416, mane: 0x1a120e, pale: 0x4a3020, star: true, scale: 1.06, yaw: 0.7, home: [-3.3, -6.6] });
-        makeEquine({ name: 'Frank', coat: 0xa3532c, mane: 0xf0d2a0, pale: 0xc47a58, socks: true, graze: true, scale: 1.0, yaw: 0.15, home: [1.0, -7.5] });
-        makeEquine({ name: 'Murray', coat: 0xb5b3ae, mane: 0x5c5c5a, pale: 0xd8d4cc, dark: 0x3a3a38, scale: 1.02, yaw: -0.9, home: [3.5, -6.3] });
-        makeEquine({ name: 'Tilly', coat: 0x8e9498, mane: 0x3e4244, pale: 0xf0ece4, dark: 0x2c3034, donkey: true, scale: 0.74, yaw: -1.05, home: [4.35, -7.85] });
-
-        const psInside = (x, z) => x > -6.5 && x < 5.5 && z > -9.4 && z < -4.15;
-
-        const psTuft = lm(0x6a8a3c, 0, 0, 1);
-        for (let i = 0; i < 26; i++) {
-            const a = Math.random() * Math.PI * 2;
-            const r = 3.4 + Math.random() * 9;
-            const x = Math.cos(a) * r, z = Math.sin(a) * r;
-            if (psInside(x, z) || Math.hypot(x, z) < 2.2) continue;
-            const h = 0.12 + Math.random() * 0.12;
-            const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.055, h, 4), psTuft);
-            tuft.position.set(x, h / 2, z);
-            addTarget.add(tuft);
-        }
-
-        const shadeTree = (x, z, s) => {
-            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11 * s, 0.18 * s, 1.5 * s, 6), lm(0x5a4030, 0, 0, 0.95));
-            trunk.position.set(x, 0.75 * s, z);
-            trunk.castShadow = trunk.receiveShadow = true;
-            addTarget.add(trunk);
-            for (let k = 0; k < 3; k++) {
-                const c = new THREE.Mesh(new THREE.IcosahedronGeometry((0.75 + k * 0.12) * s, 0), lm(k === 1 ? 0x6f8f3a : 0x7ea04a, 0, 0, 0.95));
-                c.position.set(x + (k - 1) * 0.35 * s, (1.55 + k * 0.2) * s, z + (k === 2 ? 0.15 : 0) * s);
-                c.castShadow = true;
-                addTarget.add(c);
-            }
-        };
-        shadeTree(-9.4, -4.0, 1.35);
-        shadeTree(8.6, -8.2, 1.55);
-        shadeTree(-12.5, 7.5, 1.25);
-        [[-13, -6, 1.7], [-11, 4, 1.4], [12, -2, 1.6], [13, 6, 1.3], [-4, -14, 1.8], [5, -14, 1.5], [-14, -12, 1.4], [10, -12, 1.6]].forEach(([x, z, s]) => pine(x, z, s));
-
-        const psClouds = [];
-        const psCloudMat = new THREE.MeshStandardMaterial({ color: 0xfff8ee, roughness: 1 });
-        for (let i = 0; i < 5; i++) {
-            const cg = new THREE.Group();
-            cg.position.set(-16 + i * 8, 8.2 + (i % 3) * 0.6, -14 - (i % 2) * 3);
-            for (let k = 0; k < 4; k++) {
-                const p = new THREE.Mesh(new THREE.SphereGeometry(0.7 + (k % 2) * 0.35, 8, 6), psCloudMat);
-                p.position.set((k - 1.5) * 0.75, (k % 2) * 0.25, 0);
-                cg.add(p);
-            }
-            addTarget.add(cg);
-            psClouds.push({ g: cg, spd: 0.12 + i * 0.03 });
-        }
-        const psBirds = [];
-        const mkBird = (x, y, z) => {
-            const g = new THREE.Group();
-            g.position.set(x, y, z);
-            const body = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), lm(0x1c1a18, 0, 0, 0.8));
-            body.scale.set(1, 0.72, 1.45);
-            g.add(body);
-            const beak = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.014, 0.045), lm(0xd4a017));
-            beak.position.set(0, 0.005, 0.07);
-            g.add(beak);
-            addTarget.add(g);
-            psBirds.push({ g, y, hop: psBirds.length * 2.1 });
-        };
-        mkBird(-2.5, 1.2, -3.55);
-        mkBird(2.7, 1.2, -3.55);
-
-        const psSun = new THREE.DirectionalLight(0xffe0b0, 0);
-        psSun.castShadow = true;
-        psSun.shadow.mapSize.set(1024, 1024);
-        psSun.shadow.camera.left = -16;
-        psSun.shadow.camera.right = 16;
-        psSun.shadow.camera.top = 16;
-        psSun.shadow.camera.bottom = -16;
-        psSun.shadow.camera.near = 1;
-        psSun.shadow.camera.far = 48;
-        psSun.shadow.bias = -0.002;
-        psSun.target.position.set(0, 0, -3);
-        addTarget.add(psSun);
-        addTarget.add(psSun.target);
-        const psDisc = new THREE.Mesh(new THREE.SphereGeometry(0.85, 16, 12),
-            new THREE.MeshBasicMaterial({ color: 0xffe2a8, fog: false }));
-        addTarget.add(psDisc);
-        const psSkyMorn = new THREE.Color(0x8eb8d8);
-        const psSkyAft = new THREE.Color(0xf2d2a6);
-        const psSky = new THREE.Color();
 
         addTarget = shopGroup;
 
@@ -10976,18 +10671,6 @@
                 }
             });
 
-            // Bundles of cut hay, with two dark binding straps per bale.
-            scatter(pastureGroup, brick, add => {
-                for (const [x, z] of [[-5, -1], [5, -2], [8, -8], [-8, -5]]) {
-                    for (const [dx, y] of [[-.68, .31], [.68, .31], [0, .93]]) {
-                        for (let i = 0; i < 10; i++)
-                            add(i % 2 ? 0xd39b44 : 0xeab955, x + dx, y + i * .061 - .275, z, 1.28 + rand() * .07, .065, .77 + rand() * .05);
-                        for (const offset of [-.36, .36])
-                            add(0x745637, x + dx + offset, y, z, .045, .624, .83);
-                    }
-                }
-            });
-
             // Inlaid floor pieces. Paint once, then let the scene lights and
             // moving shadows fall across the woven and printed surfaces.
             function mat(parent, x, z, w, d, base, edge, ink, label) {
@@ -11142,11 +10825,28 @@
             camera.position.set(portrait ? 3.4 : 5.3, portrait ? 8.0 : 5.8, portrait ? 19.0 : 11.6);
             controls.update();
         };
-        const psSavedCamera = { position: new THREE.Vector3(), target: new THREE.Vector3(), active: false };
+        const psSavedCamera = { position: new THREE.Vector3(), target: new THREE.Vector3(), fov: 50, active: false };
+        let psGateView = null;
+        controls.addEventListener('start', () => { psGateView = null; });
+        const psFov = aspect => aspect < .8
+            ? THREE.MathUtils.clamp(98 - (aspect - .36) * 80, 67, 98)
+            : THREE.MathUtils.clamp(78 / aspect, 49, 76);
         const psOpeningCamera = () => {
-            const portrait = camera.aspect < 0.8;
-            controls.target.set(0, portrait ? 0.85 : 1.15, portrait ? -5.8 : -4.4);
-            camera.position.set(portrait ? 0.15 : 7.6, portrait ? 13.2 : 4.4, portrait ? 14.2 : 8.6);
+            const portrait = camera.aspect < .8;
+            camera.fov = psFov(camera.aspect);
+            camera.updateProjectionMatrix();
+            controls.target.set(0, portrait ? 1.07 : 1.17, -7.65);
+            camera.position.set(0, portrait ? 2.04 : 1.705, portrait ? -1.68 : -1.72);
+            frameHerd(pastureHerd, portrait);
+            psElapsed = 0;
+            psGateView = null;
+            // A terminal command can open the pasture while the monitor
+            // is in focus. Use the gate as its return point in that case.
+            if (zoomSaved) {
+                zoomSaved.cam.copy(camera.position);
+                zoomSaved.tgt.copy(controls.target);
+                zoomSaved.auto = false;
+            }
             controls.update();
         };
         const shopSavedCamera = { position: new THREE.Vector3(), target: new THREE.Vector3(), active: false };
@@ -11220,7 +10920,8 @@
             // Back/forward and the address bar can notify twice for one change.
             if (fromHash && th === theme) return;
             controls.minPolarAngle = th === 'room' ? 0.25 : 0;
-            controls.maxPolarAngle = th === 'room' ? 1.48 : (th === 'recall' || th === 'video') ? 1.43 : Math.PI*0.8;
+            controls.zoomSpeed = th === 'pasture' ? 1.25 : 3;
+            controls.maxPolarAngle = th === 'pasture' ? Math.PI / 2 : th === 'room' ? 1.48 : (th === 'recall' || th === 'video') ? 1.43 : Math.PI*0.8;
             controls.minAzimuthAngle = th === 'room' ? -0.15 : th === 'video' ? -0.65 : -Infinity;
             controls.maxAzimuthAngle = th === 'room' ? 1.35 : th === 'video' ? 1.15 : Infinity;
             if (th !== 'northPole' && theme === 'northPole' && npCamSave.active) {
@@ -11247,7 +10948,16 @@
             }
             if (th !== 'pasture' && psSavedCamera.active) {
                 camera.position.copy(psSavedCamera.position); controls.target.copy(psSavedCamera.target);
-                psSavedCamera.active = false; controls.update();
+                camera.fov = psSavedCamera.fov;
+                camera.updateProjectionMatrix();
+                psSavedCamera.active = false;
+                if (zoomSaved) {
+                    zoomSaved.cam.copy(camera.position);
+                    zoomSaved.tgt.copy(controls.target);
+                    zoomSaved.auto = !prefersReducedMotion();
+                }
+                controls.autoRotate = !prefersReducedMotion();
+                controls.update();
             }
             if (th !== 'shop' && shopSavedCamera.active) {
                 camera.position.copy(shopSavedCamera.position); controls.target.copy(shopSavedCamera.target);
@@ -11293,8 +11003,12 @@
                 htOpeningCamera();
             }
             if (th === 'pasture' && theme !== 'pasture') {
-                psSavedCamera.position.copy(camera.position); psSavedCamera.target.copy(controls.target); psSavedCamera.active = true;
-                controls.maxDistance = 42;
+                psSavedCamera.position.copy(zoomSaved?.cam || camera.position);
+                psSavedCamera.target.copy(zoomSaved?.tgt || controls.target);
+                psSavedCamera.active = true;
+                psSavedCamera.fov = camera.fov;
+                controls.autoRotate = false;
+                controls.maxDistance = 28;
                 psOpeningCamera();
             }
             if (th === 'shop' && theme !== 'shop') {
@@ -11369,6 +11083,12 @@
             recallGroup.visible    = isRecall;
             huntGroup.visible      = isHunt;
             pastureGroup.visible   = isPasture;
+            if (isPasture) {
+                controls.autoRotate = false;
+                preparePasture();
+            }
+            document.getElementById('ui').classList.toggle('pasture-mode', isPasture);
+            closePastureMenus();
             shopGroup.visible      = isShop;
             beachGroup.visible     = isBeach;
             if (window.AlanHockey) window.AlanHockey.setActive(isHockey);
@@ -11436,8 +11156,8 @@
             } else if (isPasture) {
                 document.getElementById('lamp-label').textContent = 'sun';
                 document.getElementById('time-label').textContent = 'time';
-                params.time = 0.62;
-                document.getElementById('time-slider').value = 0.62;
+                params.time = 0.67;
+                document.getElementById('time-slider').value = params.time;
             } else if (isShop) {
                 document.getElementById('lamp-label').textContent = 'bulb';
                 document.getElementById('time-label').textContent = 'evening';
@@ -11477,12 +11197,12 @@
             requestAnimationFrame(() => revealActiveWorld(true));
             document.getElementById('sound-btn').classList.remove('hidden');
             // the module interior is tight — keep the camera inside its hull
-            controls.maxDistance = isSP ? 3.0 : isTillson ? 50 : (isRecall || isPasture) ? 42 : isShop ? 36 : (isHunt || isBeach || isRiver || isVideo) ? 38 : 22;
+            controls.maxDistance = isSP ? 3.0 : isTillson ? 50 : isPasture ? 28 : isRecall ? 42 : isShop ? 36 : (isHunt || isBeach || isRiver || isVideo) ? 38 : 22;
             // Mars needs a much deeper view — the sky shell and the reactor sit
             // far past where every other world's far plane cuts off.
             // The hunt is a big woods; the far plane has to reach the tree belt.
             // The beach needs the lagoon and the island on the horizon.
-            const wantFar = isRecall ? 72 : isVideo ? 60 : isShop ? 48 : (isHunt || isBeach || isRiver || isTillson || isPasture) ? 90 : 30;
+            const wantFar = isPasture ? 156 : isRecall ? 72 : isVideo ? 60 : isShop ? 48 : (isHunt || isBeach || isRiver || isTillson) ? 90 : 30;
             if (camera.far !== wantFar) { camera.far = wantFar; camera.updateProjectionMatrix(); }
             document.getElementById('ui').classList.toggle('np-mode', isNP);
             document.getElementById('ui').classList.toggle('hk-mode', isHockey);
@@ -11494,6 +11214,7 @@
             document.getElementById('ui').classList.toggle('sq-mode', isSquall);
             document.getElementById('ui').classList.toggle('w31-mode', isWin31);
             const hint = document.getElementById('hint');
+            hint.classList.remove('pasture-hint-seen');
             if (!hint.dataset.orbit) hint.dataset.orbit = hint.innerHTML;
             hint.innerHTML = isNP
                 ? 'arrows or a/d to walk &nbsp;·&nbsp; space to jump'
@@ -11514,7 +11235,7 @@
                 : isWin31
                 ? 'ok to log on &nbsp;·&nbsp; open a group &nbsp;·&nbsp; file, exit windows returns to the room'
                 : isPasture
-                ? 'click a horse or the gate &nbsp;·&nbsp; clark comes to look'
+                ? 'Select an animal for its name &nbsp;·&nbsp; Select the gate to call Clark'
                 : isShop
                 ? 'click a pedal for the price &nbsp;·&nbsp; click the amp and clark looks over'
                 : isRoom ? hint.dataset.orbit
@@ -13479,27 +13200,40 @@
         });
 
         // ── THE PASTURE ──
-        pastureHerd.forEach(a => addInteract(a.g, {
-            theme: 'pasture',
-            onClick: () => {
-                const tn = clock.getElapsedTime();
-                a.labelUntil = tn + 4.5;
-                a.noticeUntil = tn + 3.2;
-                a.nodUntil = tn + 1.3;
-                if (soundOn && audioCtx) nicker(a.donkey);
-            },
-        }));
-        addInteract(psGate, {
-            theme: 'pasture',
-            onClick: () => {
-                const tn = clock.getElapsedTime();
-                if (dogState.mode === 'fetching') settleFetchBall();
-                dogState.mode = 'greeting';
-                dogState.greetPhase = 'toGate';
-                dogState.modeStart = tn;
-                dogState.walkUntil = Math.max(dogState.walkUntil, tn + 28);
-            },
-        });
+        function greetAnimal(a) {
+            const tn = clock.getElapsedTime();
+            document.getElementById('hint').classList.add('pasture-hint-seen');
+            a.labelUntil = tn + 4.5;
+            a.noticeUntil = tn + 3.2;
+            a.nodUntil = tn + 1.3;
+            if (soundOn && audioCtx) nicker(a.donkey);
+        }
+
+        function callClark() {
+            const tn = clock.getElapsedTime();
+            if (dogState.mode === 'fetching') settleFetchBall();
+            dogState.mode = 'greeting';
+            dogState.greetPhase = 'toGate';
+            document.getElementById('hint').classList.add('pasture-hint-seen');
+            // From the latch, Clark would be directly below the lens.
+            // Step sideways to see him arrive. Dragging immediately takes over.
+            const from = camera.position.clone(), target = controls.target.clone();
+            const side = new THREE.Vector3(3.1, 1.95, .28);
+            const gate = new THREE.Vector3(.02, .86, -4.16);
+            const startFov = camera.fov;
+            let elapsed = 0;
+            psGateView = delta => {
+                elapsed += delta;
+                const u = prefersReducedMotion() ? 1 : THREE.MathUtils.smoothstep(elapsed, 0, 1.55);
+                camera.position.lerpVectors(from, side, u);
+                controls.target.lerpVectors(target, gate, u);
+                camera.fov = THREE.MathUtils.lerp(startFov, camera.aspect < .8 ? 70 : 46, u);
+                camera.updateProjectionMatrix();
+                if (u === 1) psGateView = null;
+            };
+            dogState.modeStart = tn;
+            dogState.walkUntil = Math.max(dogState.walkUntil, tn + 28);
+        }
 
         // ── THE SHOP ──
         const cycleShopListing = () => {
@@ -13525,6 +13259,35 @@
         };
         addInteract(shopBench, { theme: 'shop', onClick: cycleShopListing });
         addInteract(shopAmp, { theme: 'shop', onClick: thumpShopAmp });
+
+        // Keep the instruments at hand without covering the sky or herd.
+        const psMenus = ['pasture-worlds', 'pasture-light'].map(id => document.getElementById(id));
+        const closePastureMenus = () => {
+            for (const button of psMenus) button.setAttribute('aria-expanded', 'false');
+        };
+        for (const button of psMenus) {
+            button.addEventListener('click', () => {
+                const open = button.getAttribute('aria-expanded') === 'true';
+                closePastureMenus();
+                if (!open) {
+                    button.setAttribute('aria-expanded', 'true');
+                    revealActiveWorld(true);
+                }
+            });
+        }
+        document.addEventListener('keydown', e => {
+            if (theme !== 'pasture' || e.key !== 'Escape') return;
+            psMenus.find(b => b.getAttribute('aria-expanded') === 'true')?.focus();
+            closePastureMenus();
+        });
+        renderer.domElement.addEventListener('pointerdown', () => {
+            if (theme === 'pasture') closePastureMenus();
+        });
+        document.getElementById('pasture-home').addEventListener('click', () => {
+            closePastureMenus();
+            monZoom = lapZoom = snakeActive = invActive = false;
+            psOpeningCamera();
+        });
 
         // ?clean hides the UI chrome — for screenshots and embeds
         if (new URLSearchParams(location.search).has('clean'))
@@ -13580,6 +13343,7 @@
         // ═══════════════════════════════
 
         window.addEventListener('resize', () => {
+            const previousAspect = camera.aspect;
             const previousRiverFrame = camera.aspect < 0.8 ? 1.55 : 1;
             const previousRoomFrame = camera.aspect < 0.8 ? 1.95 : 1;
             const previousTillsonFrame = camera.aspect < 0.8 ? 1.45 : 1;
@@ -13591,6 +13355,10 @@
             }
             if(theme==='room' && !monZoom && !lapZoom) camera.position.sub(controls.target).multiplyScalar(rmFraming()/previousRoomFrame).add(controls.target);
             if(theme==='tillson' && !monZoom && !lapZoom) camera.position.sub(controls.target).multiplyScalar(tlFraming()/previousTillsonFrame).add(controls.target);
+            if (theme === 'pasture' && !monZoom && !lapZoom) {
+                if ((previousAspect < .8) !== (camera.aspect < .8)) psOpeningCamera();
+                else if (camera.fov === psFov(previousAspect)) camera.fov = psFov(camera.aspect);
+            }
             if(theme==='hunt' && !monZoom && !lapZoom && previousHuntPortrait !== (camera.aspect < 0.8)) htOpeningCamera();
             if(theme==='recall' && !monZoom && !lapZoom && previousHuntPortrait !== (camera.aspect < 0.8)) rcOpeningCamera();
                 if(theme==='video' && !monZoom && !lapZoom && previousHuntPortrait !== (camera.aspect < 0.8)) vOpeningCamera();
@@ -13717,12 +13485,7 @@
                             const d = Math.hypot(a.g.position.x - ds.pos[0], a.g.position.z - ds.pos[1]);
                             if (d < bestD) { best = a; bestD = d; }
                         }
-                        if (best) {
-                            best.labelUntil = t + 3.6;
-                            best.noticeUntil = t + 3.6;
-                            best.nodUntil = t + 1.2;
-                            if (soundOn && audioCtx) nicker(best.donkey);
-                        }
+                        if (best) greetAnimal(best);
                     }
                 } else {
                     moveTarget = null;
@@ -15633,106 +15396,12 @@
                     Math.random() < 0.55 ? gull() : chirp();
                 }
             } else if (theme === 'pasture') {
-                const td = params.time;
-                psSky.copy(psSkyMorn).lerp(psSkyAft, td);
-                scene.background.copy(psSky);
-                scene.fog.color.copy(psSky).multiplyScalar(0.96);
-                scene.fog.density = 0.012 + (1 - td) * 0.008;
-                hemiLight.intensity = (1.5 + td * 1.1) * b;
-                hemiLight.color.copy(psSky);
-                hemiLight.groundColor.setHex(0x6a7a42);
-                fillLight.intensity = 0.6 * b;
-                fillLight.color.copy(psSky);
-                const ang = 0.45 + td * 1.05;
-                psSun.position.set(Math.cos(ang) * 16, Math.sin(ang) * 14 + 1.5, 6);
-                psSun.intensity = (0.45 + params.lampBrightness * 0.85) * b * (0.55 + td * 0.55);
-                psSun.color.setHex(td < 0.45 ? 0xfff0d0 : 0xffd0a0);
-                psDisc.position.set(Math.cos(ang) * 20, Math.sin(ang) * 16 + 1, -16);
-
-                const calm = prefersReducedMotion();
-                const clarkNear = dogState.mode === 'greeting';
-                for (const a of pastureHerd) {
-                    const watch = t < a.noticeUntil || (clarkNear && Math.hypot(a.g.position.x - dogGroup.position.x, a.g.position.z - dogGroup.position.z) < 4.2);
-                    if (t > a.until && t > a.holdUntil) {
-                        const roll = Math.random();
-                        if (calm || roll < 0.5) {
-                            a.phase = 'idle';
-                            a.until = t + 2.4 + Math.random() * 3;
-                        } else if (roll < 0.78) {
-                            a.phase = 'graze';
-                            a.until = t + 3 + Math.random() * 3;
-                        } else {
-                            let dx = a.home[0], dz = a.home[1], tries = 0;
-                            do {
-                                dx = a.home[0] + (Math.random() - 0.5) * 3.4;
-                                dz = a.home[1] + (Math.random() - 0.5) * 2.6;
-                                tries++;
-                            } while (!psInside(dx, dz) && tries < 8);
-                            if (!psInside(dx, dz)) { dx = a.home[0]; dz = a.home[1]; }
-                            a.dest = [dx, dz];
-                            a.phase = 'walk';
-                            a.until = t + 8;
-                        }
-                    }
-                    if (calm && a.phase === 'walk') a.phase = 'idle';
-                    const walking = a.phase === 'walk' && !watch;
-                    if (walking) {
-                        const dx = a.dest[0] - a.g.position.x;
-                        const dz = a.dest[1] - a.g.position.z;
-                        const dist = Math.hypot(dx, dz);
-                        if (dist < 0.12) {
-                            a.phase = 'idle';
-                            a.until = t + 2;
-                        } else {
-                            const step = 0.55 * dt;
-                            a.g.position.x += (dx / dist) * step;
-                            a.g.position.z += (dz / dist) * step;
-                            const face = Math.atan2(dx, dz);
-                            let df = face - a.g.rotation.y;
-                            while (df > Math.PI) df -= 2 * Math.PI;
-                            while (df < -Math.PI) df += 2 * Math.PI;
-                            a.g.rotation.y += df * Math.min(1, dt * 4);
-                            const sw = Math.sin(t * 8 + a.ph) * 0.45;
-                            a.legs[0].rotation.x = sw;
-                            a.legs[3].rotation.x = sw;
-                            a.legs[1].rotation.x = -sw;
-                            a.legs[2].rotation.x = -sw;
-                        }
-                    } else {
-                        a.legs.forEach(leg => { leg.rotation.x += (0 - leg.rotation.x) * Math.min(1, dt * 4); });
-                        if (watch) {
-                            const dx = dogGroup.position.x - a.g.position.x;
-                            const dz = dogGroup.position.z - a.g.position.z;
-                            const face = Math.atan2(dx, dz);
-                            let df = face - a.g.rotation.y;
-                            while (df > Math.PI) df -= 2 * Math.PI;
-                            while (df < -Math.PI) df += 2 * Math.PI;
-                            a.g.rotation.y += df * Math.min(1, dt * 1.6);
-                        }
-                    }
-                    const neckTarget = (a.phase === 'graze' && !watch) ? 0.4 : (watch ? -0.78 : -0.62);
-                    a.neck.rotation.x += (neckTarget - a.neck.rotation.x) * Math.min(1, dt * 2.2);
-                    if (walking) a.neck.rotation.x += Math.sin(t * 8 + a.ph) * 0.03;
-                    let headTarget = (a.phase === 'graze' && !watch) ? 0.9 : 0.52;
-                    if (t < a.nodUntil) headTarget = 0.35 + Math.sin((a.nodUntil - t) * 9) * 0.35;
-                    a.head.rotation.x += (headTarget - a.head.rotation.x) * Math.min(1, dt * 2.6);
-                    a.earL.rotation.z = Math.sin(t * 1.6 + a.ph) * (a.donkey ? 0.12 : 0.06);
-                    a.earR.rotation.z = Math.sin(t * 1.3 + a.ph) * (a.donkey ? -0.14 : -0.06);
-                    a.tail.rotation.z = Math.sin(t * (watch ? 2.4 : 1.3) + a.ph) * (watch ? 0.35 : 0.18);
-                    a.tag.visible = t < a.labelUntil;
-                    a.body.scale.y = 1 + Math.sin(t * 1.5 + a.ph) * 0.012;
-                }
-                if (!calm) {
-                    psClouds.forEach(cl => {
-                        cl.g.position.x += cl.spd * dt;
-                        if (cl.g.position.x > 24) cl.g.position.x = -24;
-                    });
-                    psBirds.forEach(b => {
-                        const hop = Math.max(0, Math.sin(t * 2.2 + b.hop));
-                        b.g.position.y = b.y + hop * hop * 0.05;
-                        b.g.rotation.y = Math.sin(t * 0.6 + b.hop) * 0.5;
-                    });
-                }
+                psElapsed += dt;
+                if (psGateView) psGateView(wallDt);
+                const wind = psLandscape(scene, hemiLight, fillLight, params, dt, calm);
+                psMeadow(wind);
+                animateHerd(pastureHerd, psElapsed, dt, t, calm, camera,
+                    dogState.mode === 'greeting' ? dogGroup.position : null);
                 if (soundOn && audioCtx && t > psNextBird) {
                     psNextBird = t + 9 + Math.random() * 12;
                     if (Math.random() < 0.22) nicker(Math.random() < 0.3);
@@ -16059,7 +15728,9 @@
                 if (controls.enabled) controls.update();
                 else camera.lookAt(controls.target);
             }
-            if (theme !== 'hockey' && theme !== 'coldFront' && theme !== 'yardDash' && theme !== 'bridleRoad' && theme !== 'saltLine' && theme !== 'coldAisle' && theme !== 'squallLine' && theme !== 'win31') composer.render();
+            // Direct rendering keeps MSAA on the blades of grass and hair.
+            if (theme === 'pasture') renderer.render(scene, camera);
+            else if (theme !== 'hockey' && theme !== 'coldFront' && theme !== 'yardDash' && theme !== 'bridleRoad' && theme !== 'saltLine' && theme !== 'coldAisle' && theme !== 'squallLine' && theme !== 'win31') composer.render();
         }
 
         const npHold = (btn, key) => {

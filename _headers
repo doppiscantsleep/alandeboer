@@ -58,3 +58,7 @@
 
 /sitemap.xml
   Cache-Control: public, max-age=14400, must-revalidate
+
+# The pasture modules and their local model and textures ship together.
+/pasture/*
+  Cache-Control: public, max-age=0, must-revalidate

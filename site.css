@@ -1316,3 +1316,130 @@
         }
         #controls input[type="range"]::-webkit-slider-thumb { background: var(--accent); }
         #controls input[type="range"]::-moz-range-thumb { background: var(--accent); }
+
+        /* At the fence, keep the view clear until an instrument is opened. */
+        .pasture-action { display: none; }
+        #ui.pasture-mode {
+            --inset: calc(env(safe-area-inset-top, 0px) + 18px);
+            --edge: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+            --glass: linear-gradient(150deg, #142f34d9, #142128c9);
+        }
+        .pasture-mode #site-name {
+            top: calc(var(--inset) + 13px);
+            bottom: auto;
+            color: #fff;
+            font-size: 10px;
+            letter-spacing: 4px;
+            text-shadow: 0 1px 5px #14242b;
+        }
+        .pasture-mode #hint {
+            bottom: auto;
+            top: calc(var(--inset) + 39px);
+            text-transform: none;
+            letter-spacing: .45px;
+            font-size: 11px;
+            background: #11252d91;
+            animation: pasture-hint 8s both;
+        }
+        .pasture-mode #hint.pasture-hint-seen { display: none; }
+        @keyframes pasture-hint { 0%, 83% { opacity: 1 } 100% { opacity: 0 } }
+        .pasture-mode #tools {
+            top: var(--inset);
+            bottom: auto;
+            left: calc(var(--edge) + 123px);
+            right: auto;
+            flex-direction: row-reverse;
+            align-items: center;
+            gap: 7px;
+        }
+        .pasture-mode .pasture-action, #ui.pasture-mode #tools button {
+            display: flex;
+            pointer-events: auto;
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 40px;
+            min-width: 40px;
+            padding: 0 14px;
+            font: 400 10px 'Quicksand', sans-serif;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            color: white;
+            border-radius: 24px;
+            border: 1px solid #fff4;
+            background: var(--glass);
+            box-shadow: inset 0 1px #ffffff12, 0 2px 9px #0d20241a;
+            -webkit-backdrop-filter: blur(16px);
+            backdrop-filter: blur(16px);
+        }
+        .pasture-mode .pasture-action svg {
+            width: 18px;
+            height: 18px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.65;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .pasture-mode #pasture-worlds svg:last-child { width: 14px; }
+        .pasture-mode #pasture-worlds, .pasture-mode #pasture-light { position: absolute; top: var(--inset); }
+        .pasture-mode #pasture-worlds { right: var(--edge); }
+        .pasture-mode #pasture-light { left: var(--edge); width: 116px; }
+        #ui.pasture-mode #tools #pasture-home { padding: 0; }
+        .pasture-mode #controls, .pasture-mode #worlds {
+            top: calc(var(--inset) + 49px);
+            bottom: auto;
+            background: #112830ee;
+            border-color: #ffffff38;
+            z-index: 2;
+        }
+        .pasture-mode #pasture-worlds[aria-expanded="false"] + #worlds,
+        .pasture-mode #pasture-light[aria-expanded="false"] + #controls { display: none; }
+        #ui.pasture-mode .pasture-action[aria-expanded="true"],
+        #ui.pasture-mode #tools button[aria-pressed="true"] {
+            background: #143a39ec;
+            border-color: #ffdc97;
+        }
+        #ui.pasture-mode .pasture-action:hover, #ui.pasture-mode #tools button:hover { background: #1b3542; }
+        .pasture-mode #touch-hint {
+            top: auto;
+            bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+            transform: translateX(-50%);
+            width: min(90vw, 374px);
+            padding: 12px;
+            background: #112830da;
+        }
+        .pasture-mode #touch-hint p { text-transform: none; color: white; }
+        @media (max-width: 1040px) {
+            .pasture-mode #site-name { top: calc(var(--inset) + 60px); }
+            .pasture-mode #hint { display: none; }
+        }
+        @media (max-width: 600px) {
+            #ui.pasture-mode {
+                --inset: calc(12px + env(safe-area-inset-top, 0px));
+                --edge: 12px;
+            }
+            .pasture-mode #pasture-light { width: 44px; padding: 0; }
+            .pasture-mode #pasture-light span { display: none; }
+            .pasture-mode #tools { left: calc(var(--edge) + 49px); gap: 5px; }
+            .pasture-mode .pasture-action, #ui.pasture-mode #tools button {
+                min-height: 44px;
+                min-width: 44px;
+                padding: 0 10px;
+                letter-spacing: .6px;
+                gap: 5px;
+            }
+            .pasture-mode #site-name { font-size: 9px; letter-spacing: 2.5px; }
+        }
+        @media (max-width: 385px) {
+            #ui.pasture-mode #tools button { padding: 0 6px; }
+            .pasture-mode #pasture-worlds svg:first-child { display: none; }
+        }
+        @media (max-width: 344px) {
+            .pasture-mode #pasture-worlds svg { display: none; }
+            #ui.pasture-mode { --edge: 8px; }
+        }
+        @media (max-height: 460px) {
+            .pasture-mode #site-name, .pasture-mode #hint { display: none; }
+        }

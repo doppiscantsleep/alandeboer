@@ -32,6 +32,10 @@
         <h1 id="site-name">alandeboer.computer</h1>
         <p class="sr-only">A tiny universe where Alan is always at his desk — twenty worlds to wander, from a neon room to a Christmas north pole to a 16-bit ice rink, a snowy street brawl, a backyard run, a pasture hack-and-slash, a night road race, a data-hall run-and-gun, a farm-country flying shooter, and a Windows for Workgroups 3.11 desktop. One house beagle named Clark.</p>
         <div id="hint">drag to orbit &nbsp;·&nbsp; scroll to zoom &nbsp;·&nbsp; pet clark &nbsp;·&nbsp; click monitor, guitar, window, lights or rack</div>
+        <button type="button" class="pasture-action" id="pasture-light" aria-expanded="false" aria-controls="controls" aria-label="Lighting" title="Lighting">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>
+            <span>Lighting</span>
+        </button>
         <div id="controls">
             <div class="panel-title">lighting</div>
             <div class="ctrl-row">
@@ -60,6 +64,11 @@
                 <input type="range" id="lamp-color-slider" min="0" max="1" step="0.01" value="0.0">
             </div>
         </div>
+        <button type="button" class="pasture-action" id="pasture-worlds" aria-expanded="false" aria-controls="worlds">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+            Worlds
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
         <nav id="worlds" aria-label="Choose a world">
             <button type="button" class="world active" data-world="room" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4H21V17H3Z M8 21H16 M12 17V21 M7 8L10 10L7 12 M13 12H17"/></svg>the room</button>
             <button type="button" class="world" data-world="forest" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L6 10H9L4 17H20L15 10H18Z M12 17V22"/></svg>the woods</button>
@@ -218,6 +227,9 @@
             <button type="button" id="np-jump" aria-label="Jump">jump</button>
         </div>
         <div id="tools">
+            <button type="button" class="pasture-action" id="pasture-home" aria-label="Return to the gate view" title="Return to the gate view">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8a8 8 0 1 1-1 7M5 3v5h5"/></svg>
+            </button>
             <button type="button" id="sound-btn" aria-pressed="false"><span class="dot" aria-hidden="true"></span>sound</button>
             <button type="button" id="calm-btn" aria-pressed="false"><span class="dot" aria-hidden="true"></span>calm</button>
         </div>
